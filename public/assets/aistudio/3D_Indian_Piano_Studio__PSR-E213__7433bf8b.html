@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yamaha PSR-E213 3D Simulator &amp; Indian Piano Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+          onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';s.onload=function(){window.__initStudio&&window.__initStudio();};s.onerror=function(){window.__initStudio&&window.__initStudio();};document.head.appendChild(s);"></script>
+  <style>
+    :root {
+      --bg: #090B0E;
+      --panel: rgba(11, 13, 17, 0.92);
+      --border: #20242C;
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --accent: #FF6A00;
+      --accent-soft: rgba(255, 106, 0, 0.16);
+      --cyan: #00D2FF;
+      --cyan-soft: rgba(0, 210, 255, 0.14);
+      --emerald: #10B981;
+      --purple: #A855F7;
+      --rose: #F43F5E;
+      --radius: 4px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg);
+      color: var(--text); font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none; font-size: 12px;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    #canvas-container {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1;
+      background: #090B0E;
+    }
+    #canvas-container canvas { display: block; width: 100%; height: 100%; outline: none; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 5px 9px; border-radius: var(--radius);
+      border: 1px solid #272B35; background: #14171E; color: #D1D5DB;
+      font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      font-family: inherit;
+    }
+    .btn:hover { background: #1E232D; color: #FFF; border-color: #3B4252; }
+    .btn.active-amber { background: var(--accent-soft); border-color: var(--accent); color: #FFB37B; font-weight: 600; }
+    .btn.active-cyan { background: var(--cyan-soft); border-color: var(--cyan); color: #7CEBFF; font-weight: 600; }
+    .btn.active-light { background: #242934; border-color: #4B5364; color: #FFF; font-weight: 600; }
+    .btn.full { width: 100%; padding: 7px 10px; }
+    select {
+      background: #0B0D11; border: 1px solid #272B35; color: #F3F4F6;
+      border-radius: var(--radius); padding: 4px 6px; font-size: 11px; font-family: inherit; width: 100%;
+    }
+
+    /* Top Header */
+    #top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      padding: 8px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 6px; pointer-events: none;
+    }
+    #top-bar > * { pointer-events: auto; }
+    .brand-box { padding: 6px 10px; display: flex; align-items: center; gap: 8px; }
+    .led {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 8px var(--accent); flex-shrink: 0;
+    }
+    .led.off { background: #4B5563; box-shadow: none; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #6B7280; display: inline-block; }
+    .dot.on { background: #10B981; box-shadow: 0 0 6px #10B981; }
+    .btn-group { padding: 4px; display: flex; align-items: center; gap: 4px; overflow-x: auto; max-width: 100%; }
+
+    /* Collapsible Sidebars */
+    .sidebar {
+      position: fixed; top: 54px; bottom: 104px; z-index: 15;
+      width: 264px; display: flex; flex-direction: column;
+      transition: transform 0.22s ease, opacity 0.2s ease;
+    }
+    #left-sidebar { left: 8px; }
+    #left-sidebar.collapsed { transform: translateX(-280px); opacity: 0; pointer-events: none; }
+    #right-sidebar { right: 8px; }
+    #right-sidebar.collapsed { transform: translateX(280px); opacity: 0; pointer-events: none; }
+
+    .sb-head {
+      padding: 8px 10px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sb-title { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #FFF; }
+    .sb-body { padding: 10px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .sb-toggle { position: fixed; top: 56px; z-index: 16; padding: 6px 8px; }
+    #toggle-left { left: 8px; }
+    #toggle-right { right: 8px; }
+
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .card {
+      background: #0D1015; border: 1px solid #1E222B; border-radius: var(--radius);
+      padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px;
+      background: var(--accent-soft); color: #FFB37B; border: 1px solid rgba(255, 106, 0, 0.45);
+    }
+    .badge.cyan { background: var(--cyan-soft); color: #7CEBFF; border-color: rgba(0, 210, 255, 0.45); }
+    .check-item { font-size: 11px; color: #9CA3AF; display: flex; align-items: center; gap: 6px; }
+    .check-item.done { color: #00D2FF; }
+    .check-item.curr { color: #FFB37B; font-weight: 600; }
+
+    /* Bottom Dual-Hand SVG Finger HUD */
+    #finger-hud {
+      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+      z-index: 20; width: calc(100% - 16px); max-width: 760px;
+      padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .hand-box { text-align: center; flex-shrink: 0; }
+    .hand-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+    .cue-center { flex: 1; min-width: 0; text-align: center; }
+    .cue-top { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 3px; flex-wrap: wrap; }
+    #cue-text { font-size: 12px; font-weight: 500; color: #FFF; line-height: 1.35; }
+    .legend {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 9px; margin-top: 4px; font-size: 10px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .sw { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* Guided Tour Floating Bar */
+    #tour-bar {
+      position: fixed; bottom: 102px; left: 50%; transform: translateX(-50%);
+      z-index: 25; width: calc(100% - 16px); max-width: 540px;
+      padding: 10px 12px; border-color: rgba(255, 106, 0, 0.7);
+      display: none; flex-direction: column; gap: 7px;
+    }
+    #tour-bar.show { display: flex; }
+
+    /* Hover Tooltip & Toast */
+    #hover-tooltip {
+      position: fixed; z-index: 40; pointer-events: none; display: none;
+      padding: 5px 8px; background: rgba(11, 13, 17, 0.96);
+      border: 1px solid rgba(255, 106, 0, 0.75); border-radius: var(--radius);
+      font-size: 11px; color: #FFF; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+    }
+    #toast {
+      position: fixed; bottom: 104px; left: 50%; transform: translateX(-50%);
+      z-index: 45; padding: 7px 14px; border-color: rgba(255, 106, 0, 0.75);
+      font-size: 11px; font-weight: 500; color: #FFF;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    #toast.show { opacity: 1; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2A2F3B; border-radius: 3px; }
+
+    @media (max-width: 860px) {
+      .sidebar { width: 242px; top: 88px; bottom: 112px; }
+      .sb-toggle { top: 90px; }
+      #finger-hud { padding: 6px 8px; gap: 6px; }
+      .hand-box svg { width: 82px; height: 48px; }
+      #cue-text { font-size: 11px; }
+      .hide-sm { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="hover-tooltip">
+    <div id="tt-title" style="font-weight:700;color:#FFB37B;"></div>
+    <div id="tt-sub" style="font-size:10px;color:#D1D5DB;"></div>
+  </div>
+
+  <!-- TOP BAR -->
+  <header id="top-bar">
+    <div class="panel brand-box">
+      <span id="power-led" class="led"></span>
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.03em;line-height:1.1;">
+          YAMAHA <span style="color:#FF6A00;">PSR-E213</span>
+        </div>
+        <div class="mono hide-sm" style="font-size:9px;color:#9CA3AF;margin-top:2px;">
+          3D INDIAN PIANO STUDIO
+        </div>
+      </div>
+    </div>
+
+    <!-- Camera Presets -->
+    <div class="panel btn-group">
+      <button class="btn cam-btn active-light" data-cam="play">Play View</button>
+      <button class="btn cam-btn" data-cam="photo">Photo Front</button>
+      <button class="btn cam-btn" data-cam="panel">Panel Close-Up</button>
+      <button class="btn cam-btn" data-cam="rear">Rear Ports</button>
+    </div>
+
+    <!-- Studio Controls -->
+    <div class="panel btn-group">
+      <button id="btn-hands" class="btn active-amber">3D Hands: ON</button>
+      <button id="btn-labels" class="btn active-amber">Labels: Both</button>
+      <button id="btn-sa" class="btn active-cyan">Sa: Kali 1 (C#)</button>
+      <button id="btn-kb" class="btn active-light">Keys: ON</button>
+      <button id="btn-mic" class="btn"><span id="mic-dot" class="dot"></span>Mic Listen</button>
+      <button id="btn-midi" class="btn"><span id="midi-dot" class="dot"></span>Connect MIDI</button>
+      <button id="btn-tour" class="btn active-amber">Guided Tour</button>
+    </div>
+  </header>
+
+  <button id="toggle-left" class="panel btn sb-toggle" style="display:none;">☰ Modes</button>
+  <button id="toggle-right" class="panel btn sb-toggle" style="display:none;">Inspector ☰</button>
+
+  <!-- LEFT DRAWER: 4 LEARNING MODES -->
+  <aside id="left-sidebar" class="panel sidebar">
+    <div class="sb-head">
+      <span class="sb-title">Learning Modes</span>
+      <button id="close-left" class="btn" style="padding:2px 6px;">✕</button>
+    </div>
+    <div class="sb-body">
+      <div class="mode-grid">
+        <button class="btn mode-btn active-amber" data-mode="warmup">1. Warmup</button>
+        <button class="btn mode-btn" data-mode="sargam">2. Indian Sargam</button>
+        <button class="btn mode-btn" data-mode="ear">3. Ear Hunt</button>
+        <button class="btn mode-btn" data-mode="songs">4. Indian Songs</button>
+      </div>
+      <div id="mode-content" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </aside>
+
+  <!-- RIGHT DRAWER: BUTTON MECHANISM INSPECTOR -->
+  <aside id="right-sidebar" class="panel sidebar">
+    <div class="sb-head">
+      <span class="sb-title">Button Mechanism Inspector</span>
+      <button id="close-right" class="btn" style="padding:2px 6px;">✕</button>
+    </div>
+    <div class="sb-body">
+      <div class="card">
+        <div class="row">
+          <span id="insp-name" style="font-weight:700;color:#FFF;font-size:12px;">PORTABLE GRAND</span>
+          <span id="insp-zone" class="badge">QUICK RESET</span>
+        </div>
+        <div id="insp-what" style="font-size:11px;color:#D1D5DB;line-height:1.45;">
+          Instantly resets the entire Yamaha PSR-E213 to Voice 001 (Stereo Grand Piano).
+        </div>
+      </div>
+      <div class="card">
+        <div class="mono" style="font-size:10px;color:#FF6A00;font-weight:700;">INTERNAL MECHANISM</div>
+        <div id="insp-mech" style="font-size:11px;color:#9CA3AF;line-height:1.45;">
+          Executes a hardware macro in the AWM tone generator that loads the stereo-sampled grand piano patch across all 61 keys.
+        </div>
+      </div>
+      <div class="card">
+        <div class="mono" style="font-size:10px;color:#00D2FF;font-weight:700;">INDIAN PLAYING TIP</div>
+        <div id="insp-tip" style="font-size:11px;color:#D1D5DB;line-height:1.45;">
+          Press this orange button first before practicing Bollywood melodies or Alankars for a clean piano tone.
+        </div>
+      </div>
+      <button id="btn-demo-mech" class="btn active-cyan full">▶ Demo This Mechanism</button>
+      <div class="card" style="margin-top:auto;">
+        <div class="mono" style="font-size:10px;color:#9CA3AF;">VOICE &amp; AUDIO</div>
+        <div class="row">
+          <span style="font-size:11px;color:#D1D5DB;">Active Voice:</span>
+          <select id="voice-sel" style="width:142px;">
+            <option value="piano">001 Grand Piano</option>
+            <option value="harmonium">021 Harmonium</option>
+            <option value="strings">049 Warm Strings</option>
+            <option value="flute">074 Bansuri Flute</option>
+          </select>
+        </div>
+        <div style="font-size:10px;color:#9CA3AF;line-height:1.35;">
+          Click any of the 34 physical buttons on the brushed faceplate or rear 5-pin MIDI ports to inspect them here.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- GUIDED TOUR BAR -->
+  <div id="tour-bar" class="panel">
+    <div class="row">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="tour-badge" class="badge mono">STEP 1 / 7</span>
+        <span id="tour-title" style="font-weight:700;color:#FFF;font-size:12px;"></span>
+      </div>
+      <button id="tour-exit" class="btn" style="padding:2px 7px;">Exit ✕</button>
+    </div>
+    <div id="tour-desc" style="font-size:11px;color:#D1D5DB;line-height:1.45;"></div>
+    <div class="row">
+      <button id="tour-prev" class="btn">← Prev</button>
+      <button id="tour-demo" class="btn active-cyan">▶ Demo This Zone</button>
+      <button id="tour-next" class="btn active-amber">Next Step →</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM DUAL-HAND SVG FINGER MOVEMENT HUD -->
+  <section id="finger-hud" class="panel">
+    <div class="hand-box">
+      <div class="hand-label mono">Left Hand</div>
+      <svg width="102" height="56" viewBox="0 0 116 66" style="overflow:visible;">
+        <rect x="20" y="34" width="66" height="28" rx="10" fill="#14171E" stroke="#3B4252" stroke-width="1.5"/>
+        <rect id="hud-lh-5" x="12" y="14" width="13" height="28" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="18.5" y="29" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">5</text>
+        <rect id="hud-lh-4" x="28" y="6" width="13" height="34" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="34.5" y="23" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">4</text>
+        <rect id="hud-lh-3" x="45" y="3" width="13" height="37" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="51.5" y="21" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">3</text>
+        <rect id="hud-lh-2" x="62" y="7" width="13" height="33" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="68.5" y="24" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">2</text>
+        <rect id="hud-lh-1" x="82" y="24" width="15" height="26" rx="7" transform="rotate(22 89 37)" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="90" y="40" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">1</text>
+      </svg>
+    </div>
+
+    <div class="cue-center">
+      <div class="cue-top">
+        <span id="cue-tag" class="badge mono">HOLD POSITION</span>
+        <span id="cue-next" class="mono" style="font-size:10px;color:#9CA3AF;">Next: R2 (Index)</span>
+      </div>
+      <div id="cue-text">Place Right Thumb (R1) on Middle C (C4) — keep fingers 1–5 curved over C–D–E–F–G.</div>
+      <div class="legend mono">
+        <span><i class="sw" style="background:#FF6A00;"></i>1:Thumb</span>
+        <span><i class="sw" style="background:#00D2FF;"></i>2:Index</span>
+        <span><i class="sw" style="background:#10B981;"></i>3:Mid</span>
+        <span><i class="sw" style="background:#A855F7;"></i>4:Ring</span>
+        <span><i class="sw" style="background:#F43F5E;"></i>5:Pinky</span>
+      </div>
+    </div>
+
+    <div class="hand-box">
+      <div class="hand-label mono">Right Hand</div>
+      <svg width="102" height="56" viewBox="0 0 116 66" style="overflow:visible;">
+        <rect x="30" y="34" width="66" height="28" rx="10" fill="#14171E" stroke="#3B4252" stroke-width="1.5"/>
+        <rect id="hud-rh-1" x="18" y="24" width="15" height="26" rx="7" transform="rotate(-22 25 37)" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="25" y="40" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">1</text>
+        <rect id="hud-rh-2" x="41" y="7" width="13" height="33" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="47.5" y="24" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">2</text>
+        <rect id="hud-rh-3" x="58" y="3" width="13" height="37" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="64.5" y="21" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">3</text>
+        <rect id="hud-rh-4" x="75" y="6" width="13" height="34" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="81.5" y="23" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">4</text>
+        <rect id="hud-rh-5" x="91" y="14" width="13" height="28" rx="6" fill="#1F242E" stroke="#4B5364" stroke-width="1.5"/>
+        <text x="97.5" y="29" text-anchor="middle" fill="#fff" font-size="9" font-family="JetBrains Mono" font-weight="700">5</text>
+      </svg>
+    </div>
+  </section>
+
+  <div id="toast" class="panel"></div>
+
+  <script>
+  (function() {
+    let initialized = false;
+
+    function initStudio() {
+      if (initialized) return;
+      initialized = true;
+
+      /***********************************************************************
+       * 1. MUSIC THEORY, INDIAN SARGAM, SONGS & PSR-E213 BUTTON DATA
+       ***********************************************************************/
+      const START_MIDI = 36; // C2
+      const END_MIDI = 96;   // C7 (61 keys)
+      const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+      const IS_BLACK = [false,true,false,true,false,false,true,false,true,false,true,false];
+      const SARGAM_FULL = ['Sa','r','Re','g','Ga','Ma','M*','Pa','d','Dha','n','Ni'];
+      const SARGAM_SHORT = ['S','r','R','g','G','M','M*','P','d','D','n','N'];
+
+      const FINGER_COLORS = {
+        1: { hex: 0xFF6A00, css: '#FF6A00', name: 'Thumb' },
+        2: { hex: 0x00D2FF, css: '#00D2FF', name: 'Index' },
+        3: { hex: 0x10B981, css: '#10B981', name: 'Middle' },
+        4: { hex: 0xA855F7, css: '#A855F7', name: 'Ring' },
+        5: { hex: 0xF43F5E, css: '#F43F5E', name: 'Pinky' }
+      };
+
+      function midiToName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+      function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function midiToSargam(m, saRoot, short = false) {
+        const diff = ((m - saRoot) % 12 + 12) % 12;
+        return (short ? SARGAM_SHORT : SARGAM_FULL)[diff];
+      }
+
+      const ALANKARS = [
+        {
+          name: 'Alankar 1: Bilawal Scale (Crossovers)',
+          steps: [0,2,4,5,7,9,11,12, 11,9,7,5,4,2,0],
+          fingersC:  [1,2,3,1,2,3,4,5, 4,3,2,1,3,2,1],
+          fingersCs: [2,3,1,2,3,4,1,2, 1,4,3,2,1,3,2],
+          cuesC: [
+            'START: R1 (Thumb) on Sa (C4)', 'HOLD: R2 (Index) on Re (D4)', 'PREPARE: R3 (Middle) on Ga (E4) — get Thumb ready!',
+            'THUMB UNDER: Tuck R1 under R3 to hit Ma (F4)!', 'HOLD: R2 (Index) on Pa (G4)', 'HOLD: R3 (Middle) on Dha (A4)',
+            'HOLD: R4 (Ring) on Ni (B4)', 'PEAK: R5 (Pinky) on high Sa\' (C5)',
+            'DESCEND: R4 (Ring) on Ni (B4)', 'HOLD: R3 (Middle) on Dha (A4)', 'HOLD: R2 (Index) on Pa (G4)',
+            'PREPARE: R1 (Thumb) on Ma (F4) — get R3 ready!', 'CROSS OVER: Bring R3 over R1 onto Ga (E4)!',
+            'HOLD: R2 (Index) on Re (D4)', 'HOME: R1 (Thumb) back on Sa (C4)'
+          ],
+          cuesCs: [
+            'GOLDEN RULE: Start Kali 1 Sa (C#4) on R2 (Index), NOT Thumb!', 'HOLD: R3 (Middle) on Re (D#4)',
+            'THUMB UNDER: Tuck R1 under R3 onto white key Ga (F4)!', 'HOLD: R2 (Index) on black key Ma (F#4)',
+            'HOLD: R3 (Middle) on black key Pa (G#4)', 'HOLD: R4 (Ring) on black key Dha (A#4)',
+            'THUMB UNDER: Tuck R1 under R4 onto white key Ni (C5)!', 'PEAK: R2 (Index) on high Sa\' (C#5)',
+            'DESCEND: R1 (Thumb) on white key Ni (C5)', 'CROSS OVER: Bring R4 over R1 onto black key Dha (A#4)!',
+            'HOLD: R3 (Middle) on Pa (G#4)', 'HOLD: R2 (Index) on Ma (F#4)',
+            'PREPARE: R1 (Thumb) on white key Ga (F4)', 'CROSS OVER: Bring R3 over R1 onto black key Re (D#4)!',
+            'HOME: R2 (Index) back on Kali 1 Sa (C#4)'
+          ]
+        },
+        {
+          name: 'Alankar 2: S R G, R G M, G M P...',
+          steps: [0,2,4, 2,4,5, 4,5,7, 5,7,9, 7,9,11, 9,11,12],
+          fingersC:  [1,2,3, 1,2,3, 1,2,3, 1,2,3, 1,2,3, 1,2,3],
+          fingersCs: [2,3,1, 3,1,2, 1,2,3, 2,3,4, 3,4,1, 4,1,2]
+        },
+        {
+          name: 'Alankar 3: S R G M, R G M P...',
+          steps: [0,2,4,5, 2,4,5,7, 4,5,7,9, 5,7,9,11, 7,9,11,12],
+          fingersC:  [1,2,3,4, 1,2,3,4, 1,2,3,4, 1,2,3,4, 1,2,3,4],
+          fingersCs: [2,3,1,2, 3,1,2,3, 1,2,3,4, 2,3,4,1, 3,4,1,2]
+        }
+      ];
+
+      const SONGS = [
+        {
+          name: 'Jana Gana Mana (C Major)', bpm: 92,
+          notes: [
+            { t:0.0, d:0.5, m:48, h:'lh', f:5, l:'C Chord' }, { t:0.0, d:0.5, m:60, h:'rh', f:1, l:'Ja' },
+            { t:0.6, d:0.5, m:62, h:'rh', f:2, l:'na' }, { t:1.2, d:0.5, m:64, h:'rh', f:3, l:'Ga' },
+            { t:1.8, d:0.5, m:64, h:'rh', f:3, l:'na' }, { t:2.4, d:0.5, m:64, h:'rh', f:3, l:'Ma' },
+            { t:3.0, d:0.5, m:64, h:'rh', f:3, l:'na' }, { t:3.6, d:0.5, m:48, h:'lh', f:5, l:'C' },
+            { t:3.6, d:0.5, m:64, h:'rh', f:3, l:'A' }, { t:4.2, d:0.5, m:64, h:'rh', f:3, l:'dhi' },
+            { t:4.8, d:0.5, m:64, h:'rh', f:3, l:'na' }, { t:5.4, d:0.5, m:64, h:'rh', f:3, l:'ya' },
+            { t:6.0, d:0.5, m:62, h:'rh', f:2, l:'ka' }, { t:6.6, d:0.5, m:64, h:'rh', f:3, l:'Ja' },
+            { t:7.2, d:0.6, m:53, h:'lh', f:2, l:'F' }, { t:7.2, d:0.8, m:65, h:'rh', f:4, l:'ya He' }
+          ]
+        },
+        {
+          name: 'Sare Jahan Se Accha', bpm: 96,
+          notes: [
+            { t:0.0, d:0.5, m:48, h:'lh', f:5, l:'C' }, { t:0.0, d:0.5, m:64, h:'rh', f:3, l:'Sa' },
+            { t:0.6, d:0.5, m:62, h:'rh', f:2, l:'re' }, { t:1.2, d:0.5, m:60, h:'rh', f:1, l:'Ja' },
+            { t:1.8, d:0.5, m:62, h:'rh', f:2, l:'han' }, { t:2.4, d:0.5, m:64, h:'rh', f:3, l:'Se' },
+            { t:3.0, d:0.8, m:55, h:'lh', f:1, l:'G' }, { t:3.0, d:0.8, m:67, h:'rh', f:5, l:'Ac' },
+            { t:3.9, d:0.8, m:65, h:'rh', f:4, l:'cha' }, { t:4.8, d:0.6, m:64, h:'rh', f:3, l:'Hin' },
+            { t:5.5, d:0.6, m:62, h:'rh', f:2, l:'do' }, { t:6.2, d:0.9, m:60, h:'rh', f:1, l:'stan' }
+          ]
+        },
+        {
+          name: 'Raga Yaman (Kalyan Phrase)', bpm: 88,
+          notes: [
+            { t:0.0, d:0.6, m:48, h:'lh', f:5, l:'Sa Drone' }, { t:0.0, d:0.6, m:59, h:'rh', f:1, l:'Ni' },
+            { t:0.7, d:0.6, m:62, h:'rh', f:2, l:'Re' }, { t:1.4, d:0.6, m:64, h:'rh', f:3, l:'Ga' },
+            { t:2.1, d:0.6, m:66, h:'rh', f:4, l:'Ma*' }, { t:2.8, d:0.7, m:67, h:'rh', f:1, l:'Pa' },
+            { t:3.6, d:0.6, m:69, h:'rh', f:2, l:'Dha' }, { t:4.3, d:0.6, m:71, h:'rh', f:3, l:'Ni' },
+            { t:5.0, d:0.9, m:72, h:'rh', f:4, l:'Sa\'' }
+          ]
+        },
+        {
+          name: 'Bollywood 4-Chord Groove (C–G–Am–F)', bpm: 100,
+          notes: [
+            { t:0.0, d:0.8, m:48, h:'lh', f:5, l:'C' }, { t:0.0, d:0.5, m:64, h:'rh', f:3, l:'E4' },
+            { t:0.6, d:0.5, m:67, h:'rh', f:5, l:'G4' }, { t:1.2, d:0.8, m:43, h:'lh', f:5, l:'G' },
+            { t:1.2, d:0.5, m:62, h:'rh', f:2, l:'D4' }, { t:1.8, d:0.5, m:67, h:'rh', f:5, l:'G4' },
+            { t:2.4, d:0.8, m:45, h:'lh', f:5, l:'Am' }, { t:2.4, d:0.5, m:60, h:'rh', f:1, l:'C4' },
+            { t:3.0, d:0.5, m:64, h:'rh', f:3, l:'E4' }, { t:3.6, d:0.8, m:41, h:'lh', f:5, l:'F' },
+            { t:3.6, d:0.5, m:65, h:'rh', f:4, l:'F4' }, { t:4.2, d:0.7, m:64, h:'rh', f:3, l:'E4' }
+          ]
+        }
+      ];
+
+      const BUTTON_INFO = {
+        STANDBY: { name: 'STANDBY / ON', zone: 'POWER', what: 'Turns the Yamaha PSR-E213 power on or puts it into standby mode.', mech: 'Closes the 12V DC power rail to the CPU, monochrome LCD driver, and dual 2.5W stereo speaker amps.', tip: 'Check that Master Volume is around 11–12 o\'clock before pressing Standby/On.' },
+        VOLUME: { name: 'MASTER VOLUME', zone: 'POWER & AUDIO', what: 'Rotary analog knob controlling overall speaker and headphone output level.', mech: 'Varies analog voltage gain feeding the stereo power amp IC without reducing digital bit depth.', tip: 'Keep at 12 o\'clock for home practice so your fingers learn consistent touch.' },
+        DEMO: { name: 'DEMO', zone: 'SYSTEM', what: 'Plays built-in showcase demo tracks demonstrating voices and styles.', mech: 'Loops internal multi-track demonstration MIDI sequences.', tip: 'Press START/STOP anytime to exit Demo mode.' },
+        METRONOME: { name: 'METRONOME', zone: 'RHYTHM', what: 'Starts or stops the built-in steady click track (Taal/tempo pulse).', mech: 'Triggers a precision CPU timer interrupt playing accented beat-1 and subdivision clicks.', tip: 'Practice every Indian Alankar with the metronome at 65–75 BPM first!' },
+        TEMPO: { name: 'TEMPO / TAP', zone: 'RHYTHM', what: 'Sets speed (32–280 BPM) by tapping rhythmically or using the numpad.', mech: 'Measures millisecond intervals between taps and updates the master sequencer clock.', tip: 'Tap along to any Bollywood song to find its exact BPM.' },
+        ACMP: { name: 'ACMP ON/OFF', zone: 'STYLE CONTROL', what: 'Turns Auto-Accompaniment on so your left hand triggers a full backing band.', mech: 'Splits the keyboard at F#2 and sends left-hand chords to the real-time arranger engine.', tip: 'Hold a single C chord with your left hand and play melodies with your right!' },
+        INTRO: { name: 'INTRO / ENDING / rit.', zone: 'STYLE CONTROL', what: 'Adds a musical intro before a rhythm style or a smooth ending.', mech: 'Queues a pre-composed 2-to-4 bar MIDI pattern before transitioning into Main A/B.', tip: 'Makes simple Bollywood covers sound like a live stage band.' },
+        MAIN: { name: 'MAIN / AUTO FILL', zone: 'STYLE CONTROL', what: 'Switches between Main A (verse) and Main B (chorus) with a drum fill.', mech: 'Triggers a 1-bar percussion fill pattern synced to the current measure boundary.', tip: 'Hit this right before the chorus (Mukhda) for a natural drum roll.' },
+        SYNC: { name: 'SYNC START', zone: 'STYLE CONTROL', what: 'Arms the rhythm style to start automatically the moment you press a key.', mech: 'Places the sequencer in armed-wait state listening for the first Note-On event.', tip: 'Eliminates awkward gaps between pressing Start and beginning your song.' },
+        START_STOP: { name: 'START / STOP', zone: 'STYLE CONTROL', what: 'Signature large black round button with silver ring to start/stop Style or Song playback.', mech: 'Toggles the main real-time sequencer transport state and resets measure phase.', tip: 'Pair with Sync Start so the beat begins the instant your left hand hits a chord.' },
+        YES_L: { name: 'Y.E.S. PART [L]', zone: 'LESSON (Y.E.S.)', what: 'Isolates the Left Hand part (chords/bass) for focused practice.', mech: 'Mutes the left-hand MIDI channel in playback and routes it to the key evaluator.', tip: 'Master left-hand C, G, Am, F chords separately before combining both hands.' },
+        YES_R: { name: 'Y.E.S. PART [R]', zone: 'LESSON (Y.E.S.)', what: 'Isolates the Right Hand vocal melody part.', mech: 'Mutes the right-hand melody track while keeping backing accompaniment playing.', tip: 'In Indian film music, 80% of the recognizable tune is in the Right Hand.' },
+        YES_LISTEN: { name: 'Y.E.S. LISTEN & LEARN', zone: 'LESSON (Y.E.S.)', what: 'Lesson Step 1: Plays the built-in song so you can hear the melody and rhythm first.', mech: 'Streams internal MIDI song data to the tone generator while displaying notes on the LCD.', tip: 'Use your strong High/Low ear here before touching the keys.' },
+        YES_TIMING: { name: 'Y.E.S. TIMING', zone: 'LESSON (Y.E.S.)', what: 'Lesson Step 2: Focuses on rhythm—any key you press triggers the right melody note.', mech: 'Intercepts key-on events and substitutes the scheduled melody pitch.', tip: 'Great for getting comfortable with tricky Bollywood syncopation.' },
+        YES_WAITING: { name: 'Y.E.S. WAITING', zone: 'LESSON (Y.E.S.)', what: 'Lesson Step 3: Pauses song playback until you press the exact correct key.', mech: 'Halts the MIDI sequencer tick counter until incoming keyscan matches the expected note.', tip: 'This is the exact same Wait Mode we built into Mode 4 (Indian Songs)!' },
+        SONG: { name: 'SONG', zone: 'MODE SELECT', what: 'Switches the numpad to select from the 102 built-in songs.', mech: 'Changes the LCD context and numpad target register to the internal Song ROM bank.', tip: 'Press SONG then type 0-0-1 on the numpad to jump straight to Song 001.' },
+        STYLE: { name: 'STYLE', zone: 'MODE SELECT', what: 'Selects from 100 built-in rhythm styles (Pop, Ballad, Waltz, World/Indian beats).', mech: 'Loads multi-track drum, bass, and chord-backing patterns into arranger RAM.', tip: 'Try 8-Beat or Ballad styles for Hindi romantic songs.' },
+        VOICE: { name: 'VOICE', zone: 'MODE SELECT', what: 'Selects from 375 instrument voices (Grand Piano, Harmonium, Strings, Bansuri Flute).', mech: 'Switches the active AWM (Advanced Wave Memory) sample bank and ADSR envelope.', tip: 'Try Harmonium or Bansuri Flute in our studio right now for authentic Indian Sargam!' },
+        FUNCTION: { name: 'FUNCTION', zone: 'SYSTEM', what: 'Opens deep settings: Transpose, Tuning, Split Point, Reverb Depth, and MIDI Local Control.', mech: 'Cycles through system parameter registers stored in volatile configuration memory.', tip: 'Use Transpose (+1 or -1) if you want to play a Kali 1 song using white keys.' },
+        PORTABLE_GRAND: { name: 'PORTABLE GRAND (Orange)', zone: 'QUICK RESET', what: 'Instantly resets the entire keyboard to Voice 001 Stereo Grand Piano.', mech: 'Executes a one-touch macro resetting Voice, Dual/Split, and Piano Reverb.', tip: 'Your #1 panic button whenever you accidentally change a setting!' },
+        SFX_KIT: { name: 'SOUND EFFECT KIT', zone: 'QUICK FX', what: 'Maps fun sound effects (applause, drums, nature FX) across the 61 keys.', mech: 'Loads the specialized SFX percussion key-map table into Channel 1.', tip: 'Press Portable Grand (orange button) right after to return to normal piano.' },
+        REVERB: { name: 'REVERB', zone: 'EFFECTS', what: 'Adds concert-hall echo/depth to your piano sound.', mech: 'Routes the stereo mix through an internal DSP Schroeder reverb algorithm.', tip: 'Keep Reverb ON for slow Bollywood ballads so notes blend smoothly.' },
+        PORT_DC: { name: 'DC IN 12V', zone: 'REAR PANEL', what: 'Power adapter input (Yamaha PA-3C / PA-130, 12V center-positive).', mech: 'Feeds the internal voltage regulator (or switches automatically from 6x AA batteries).', tip: 'Always use a regulated 12V adapter to avoid speaker hum.' },
+        PORT_PHONES: { name: 'PHONES / OUTPUT', zone: 'REAR PANEL', what: '1/4-inch stereo jack for headphones or connecting to external speakers.', mech: 'Mechanical switch inside the jack automatically mutes the built-in speakers when plugged in.', tip: 'Great for late-night Alankar practice without disturbing anyone.' },
+        PORT_SUSTAIN: { name: 'SUSTAIN PEDAL', zone: 'REAR PANEL', what: '1/4-inch jack for a foot sustain pedal (like an acoustic piano damper pedal).', mech: 'Reads a momentary footswitch closure and holds active note envelopes until released.', tip: 'Adding a cheap sustain pedal later makes Bollywood chords sound 10x richer.' },
+        PORT_MIDI_IN: { name: '5-PIN MIDI IN', zone: 'REAR PANEL', what: 'Receives MIDI note data FROM your laptop into the PSR-E213.', mech: 'Opto-isolated 31.25 kbps serial current-loop input. Plug your USB-MIDI cable\'s OUT plug here!', tip: 'Remember the crossover rule: Cable OUT → Keyboard MIDI IN.' },
+        PORT_MIDI_OUT: { name: '5-PIN MIDI OUT', zone: 'REAR PANEL', what: 'Sends every key you press on the PSR-E213 TO your laptop in real time.', mech: '31.25 kbps UART serial output. Plug your USB-MIDI cable\'s IN plug here!', tip: 'Once connected, click "Connect MIDI" in the top bar to play this 3D studio with your real keys!' }
+      };
+      // Register individual 0-9 / - / + numpad keys in BUTTON_INFO
+      ['1','2','3','4','5','6','7','8','9','-','0','+'].forEach(k => {
+        BUTTON_INFO['NUM_' + k] = {
+          name: 'NUMPAD [' + k + ']', zone: 'DATA ENTRY',
+          what: 'Direct 3-digit entry key [' + k + '] inside the circular silver ring.',
+          mech: 'Matrix keypad scanned by the MCU to enter Voice, Style, or Song numbers directly.',
+          tip: 'Type 0-0-1 after pressing VOICE to jump straight to Grand Piano.'
+        };
+      });
+
+      const TOUR_STEPS = [
+        { title: 'Power & Master Volume', btn: 'STANDBY', cam: 'panel', desc: 'Top-left of your PSR-E213: press STANDBY/ON to power up and turn the rotary MASTER VOLUME knob to a comfortable level.' },
+        { title: 'Signature Orange PORTABLE GRAND', btn: 'PORTABLE_GRAND', cam: 'panel', desc: 'This bright orange button is your instant reset to Stereo Grand Piano (Voice 001). Press it anytime for a clean piano sound.' },
+        { title: 'Yamaha Education Suite (Y.E.S.)', btn: 'YES_WAITING', cam: 'panel', desc: 'Vertical column left of the LCD: L, R, Listen & Learn, Timing, and Waiting let you practice the 102 built-in songs step by step.' },
+        { title: 'Silver-Ringed START/STOP & Rhythm', btn: 'START_STOP', cam: 'panel', desc: 'Control Auto-Accompaniment (ACMP), Intro/Ending, Main/Auto Fill, Sync Start, and the large silver-ringed START/STOP button.' },
+        { title: 'SONG / STYLE / VOICE & 0–9 Numpad', btn: 'VOICE', cam: 'panel', desc: 'Pick Voices (Grand Piano, Harmonium, Bansuri Flute), Styles, or Songs, then type their 3-digit number on the 3x4 circular numpad.' },
+        { title: 'Rear 5-Pin MIDI IN & MIDI OUT', btn: 'PORT_MIDI_OUT', cam: 'rear', desc: 'On the back left: connect a USB-to-MIDI cable (Cable IN → Keyboard MIDI OUT) so your laptop reads every key you press!' },
+        { title: '61 Labeled Keys & 3D Finger Coach', btn: 'PORTABLE_GRAND', cam: 'play', desc: 'Back to Play View! Every key is labeled in Western + Indian Sargam, with sleek smoked-carbon 3D hands showing exact finger numbers.' }
+      ];
+
+      /***********************************************************************
+       * 2. STATE & WEB AUDIO SYNTHESIZER (PIANO, HARMONIUM, STRINGS, FLUTE)
+       ***********************************************************************/
+      const state = {
+        powerOn: true,
+        voice: 'piano',
+        tempo: 96,
+        reverbOn: true,
+        metronomeOn: false,
+        mode: 'warmup',
+        labelMode: 'both',      // both | sargam | western
+        handsMode: 'on',        // on | tips | off
+        saRoot: 61,             // 61 = Kali 1 (C#4), 60 = Safed 1 (C4)
+        kbEnabled: true,
+        demoSpeed: 0.75,
+        demoRunning: false,
+        demoTimer: null,
+        warmupStep: 0,
+        warmupChecklist: 0,
+        warmupSeq: [60,62,64,65,67,65,64,62,60],
+        warmupFingers: [1,2,3,4,5,4,3,2,1],
+        alankarIdx: 0,
+        alankarStep: 0,
+        earRefMidi: 60,
+        earTargetMidi: 64,
+        earScore: 0,
+        songIdx: 0,
+        songPlaying: false,
+        songTime: 0,
+        waitMode: true,
+        waitingNotes: new Set(),
+        pressedKeys: new Set(),
+        activeNoteName: 'C4',
+        activeSargam: 'N',
+        inspectedBtn: 'PORTABLE_GRAND',
+        tourIdx: -1
+      };
+
+      let audioCtx = null;
+      const activeOscs = new Map();
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+
+      function playNoteAudio(midi) {
+        if (!state.powerOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        stopNoteAudio(midi);
+
+        const now = audioCtx.currentTime;
+        const freq = midiToFreq(midi);
+        const master = audioCtx.createGain();
+        master.connect(audioCtx.destination);
+
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const g1 = audioCtx.createGain();
+        const g2 = audioCtx.createGain();
+
+        if (state.voice === 'harmonium') {
+          osc1.type = 'sawtooth'; osc2.type = 'square';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 1.003, now);
+          const filt = audioCtx.createBiquadFilter();
+          filt.type = 'lowpass'; filt.frequency.setValueAtTime(1550, now);
+          g1.gain.value = 0.14; g2.gain.value = 0.05;
+          osc1.connect(g1); osc2.connect(g2);
+          g1.connect(filt); g2.connect(filt); filt.connect(master);
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(0.85, now + 0.03);
+          master.gain.exponentialRampToValueAtTime(0.55, now + 0.4);
+        } else if (state.voice === 'flute') {
+          // Bansuri Flute: warm sine + breathy harmonic with gentle vibrato
+          osc1.type = 'sine'; osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2, now);
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          lfo.frequency.value = 5.2; lfoGain.gain.value = freq * 0.006;
+          lfo.connect(lfoGain); lfoGain.connect(osc1.frequency);
+          lfo.start(now);
+          g1.gain.value = 0.28; g2.gain.value = 0.04;
+          osc1.connect(g1); osc2.connect(g2);
+          g1.connect(master); g2.connect(master);
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(0.9, now + 0.08);
+          master.gain.exponentialRampToValueAtTime(0.6, now + 0.6);
+          osc1.onended = () => { try { lfo.stop(); } catch(e){} };
+        } else if (state.voice === 'strings') {
+          osc1.type = 'sawtooth'; osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 0.997, now);
+          const filt = audioCtx.createBiquadFilter();
+          filt.type = 'lowpass'; filt.frequency.setValueAtTime(1900, now);
+          g1.gain.value = 0.12; g2.gain.value = 0.12;
+          osc1.connect(g1); osc2.connect(g2);
+          g1.connect(filt); g2.connect(filt); filt.connect(master);
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(0.8, now + 0.18);
+        } else {
+          // Stereo Grand Piano
+          osc1.type = 'triangle'; osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2, now);
+          g1.gain.value = 0.30; g2.gain.value = 0.09;
+          osc1.connect(g1); osc2.connect(g2);
+          g1.connect(master); g2.connect(master);
+          master.gain.setValueAtTime(0.001, now);
+          master.gain.linearRampToValueAtTime(1.0, now + 0.008);
+          master.gain.exponentialRampToValueAtTime(0.04, now + (state.reverbOn ? 1.8 : 1.0));
+        }
+
+        osc1.start(now); osc2.start(now);
+        activeOscs.set(midi, { osc1, osc2, master });
+      }
+
+      function stopNoteAudio(midi) {
+        const entry = activeOscs.get(midi);
+        if (!entry || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        try {
+          entry.master.gain.cancelScheduledValues(now);
+          entry.master.gain.setValueAtTime(Math.max(entry.master.gain.value, 0.001), now);
+          entry.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          entry.osc1.stop(now + 0.16);
+          entry.osc2.stop(now + 0.16);
+        } catch(e) {}
+        activeOscs.delete(midi);
+      }
+
+      function playClickSound(accent) {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(accent ? 1200 : 840, now);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.05);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      /***********************************************************************
+       * 3. PROCEDURAL HIGH-RES TEXTURES FOR PHOTOREALISTIC PSR-E213
+       ***********************************************************************/
+      function makeSpeakerMeshTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#101216';
+        ctx.fillRect(0, 0, 512, 512);
+        // Subtle hexagonal dot perforations
+        const step = 12;
+        for (let y = 6; y < 512; y += step) {
+          const offset = (Math.floor(y / step) % 2) * (step / 2);
+          for (let x = 6; x < 512; x += step) {
+            ctx.fillStyle = '#050608';
+            ctx.beginPath();
+            ctx.arc(x + offset, y, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.04)';
+            ctx.beginPath();
+            ctx.arc(x + offset - 0.8, y - 0.8, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Metallic subtle outer rim
+        ctx.strokeStyle = '#2A303B';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, 502, 502);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeLegendBandTexture() {
+        const c = document.createElement('canvas');
+        c.width = 2048; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#3B4350';
+        ctx.fillRect(0, 0, 2048, 512);
+        // Subtle top/bottom bevel lines
+        ctx.fillStyle = '#2A303B';
+        ctx.fillRect(0, 0, 2048, 18);
+        ctx.fillRect(0, 494, 2048, 18);
+
+        const cols = [
+          { title: 'VOICE (001-375)', items: ['001 Grand Piano', '005 E.Piano', '021 Harmonium', '049 Strings', '074 Bansuri'] },
+          { title: 'STYLE (001-100)', items: ['001 8BeatPop', '016 Ballad', '042 Waltz', '078 World/Ind', '095 Pianist'] },
+          { title: 'SONG (001-102)', items: ['001 Demo 1', '010 Classics', '035 World', '068 Favorites', '090 Chord Study'] },
+          { title: 'Y.E.S. LESSON', items: ['1. Listen & Learn', '2. Timing', '3. Waiting', 'Part: L / R', 'Chord Dict'] },
+          { title: 'FUNCTION', items: ['01 Style Vol', '04 Transpose', '05 Tuning', '11 Reverb', '20 MIDI Local'] }
+        ];
+        const colW = 2048 / cols.length;
+        cols.forEach((col, i) => {
+          const x = i * colW;
+          if (i > 0) {
+            ctx.strokeStyle = '#556072';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x, 480); ctx.stroke();
+          }
+          ctx.fillStyle = '#E5E7EB';
+          ctx.font = 'bold 34px Inter, sans-serif';
+          ctx.fillText(col.title, x + 28, 86);
+          ctx.fillStyle = '#B8C2D1';
+          ctx.font = '600 28px JetBrains Mono, monospace';
+          col.items.forEach((txt, j) => {
+            ctx.fillText(txt, x + 28, 154 + j * 64);
+          });
+        });
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function makeSilverFaceplateTexture() {
+        const c = document.createElement('canvas');
+        c.width = 2048; c.height = 768;
+        const ctx = c.getContext('2d');
+
+        // Brushed cool silver-blue gradient (#A6B3C2 base, never pure white!)
+        const grad = ctx.createLinearGradient(0, 0, 0, 768);
+        grad.addColorStop(0, '#AEBAC8');
+        grad.addColorStop(0.5, '#A6B3C2');
+        grad.addColorStop(1, '#94A2B2');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 2048, 768);
+
+        // Subtle horizontal brushed-metal lines
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        for (let y = 0; y < 768; y += 4) ctx.fillRect(0, y, 2048, 1);
+
+        // Section borders
+        ctx.strokeStyle = '#4B5563';
+        ctx.lineWidth = 4;
+        // Left Power/Volume box
+        ctx.strokeRect(65, 55, 360, 310);
+        // Transport box
+        ctx.strokeRect(210, 445, 560, 240);
+        // Y.E.S. Lesson box
+        ctx.strokeRect(560, 55, 220, 365);
+        // Mode & Numpad box
+        ctx.strokeRect(1280, 55, 680, 430);
+
+        // Printed Silkscreen Labels
+        ctx.fillStyle = '#1F2937';
+        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STANDBY/ON', 155, 110);
+        ctx.fillText('MASTER VOLUME', 310, 195);
+        ctx.fillText('DEMO', 155, 280);
+        ctx.fillText('METRONOME', 450, 175);
+        ctx.fillText('TEMPO/TAP', 450, 310);
+
+        // Volume scale ticks around rotary knob
+        const vx = 310, vy = 285, vr = 66;
+        ctx.strokeStyle = '#1F2937'; ctx.lineWidth = 4;
+        for (let a = -2.3; a <= 0.7; a += 0.3) {
+          ctx.beginPath();
+          ctx.moveTo(vx + Math.cos(a) * vr, vy + Math.sin(a) * vr);
+          ctx.lineTo(vx + Math.cos(a) * (vr + 14), vy + Math.sin(a) * (vr + 14));
+          ctx.stroke();
+        }
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.fillText('MIN', vx - 65, vy + 70);
+        ctx.fillText('MAX', vx + 65, vy + 70);
+
+        // Y.E.S. Column Header
+        ctx.fillStyle = '#1E3A8A';
+        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.fillText('LESSON (Y.E.S.)', 670, 96);
+
+        // Transport Labels
+        ctx.fillStyle = '#1F2937';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.fillText('ACMP', 290, 505);
+        ctx.fillText('INTRO', 390, 505);
+        ctx.fillText('MAIN/FILL', 495, 505);
+        ctx.fillText('SYNC', 595, 505);
+        ctx.fillText('START / STOP', 705, 495);
+
+        // Right Mode Labels
+        ctx.fillText('SONG', 1375, 118);
+        ctx.fillText('STYLE', 1375, 222);
+        ctx.fillText('VOICE', 1375, 326);
+        ctx.fillText('FUNCTION', 1505, 118);
+
+        // Circular Numpad Dial Graphic
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(1735, 265, 175, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Bottom-right quick buttons labels
+        ctx.fillStyle = '#C2410C';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.fillText('PORTABLE GRAND', 1390, 545);
+        ctx.fillStyle = '#1F2937';
+        ctx.fillText('SOUND FX', 1575, 545);
+        ctx.fillText('REVERB', 1730, 545);
+
+        // Authentic small PSR-E213 silkscreen on lower-right
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('PSR-E213', 1975, 725);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      // Properly Proportioned, Unstretched YAMAHA Bridge Logo
+      function makeYamahaBridgeTexture() {
+        // Mesh is 3.2 wide x 0.45 deep -> aspect ratio ~7.1:1 -> Canvas 710x100
+        const c = document.createElement('canvas');
+        c.width = 710; c.height = 100;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#14171D';
+        ctx.fillRect(0, 0, 710, 100);
+        ctx.fillStyle = '#F3F4F6';
+        ctx.font = 'bold 54px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('YAMAHA', 355, 52);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      // High-Contrast Key Labels (Warm Ivory White Keys & Satin Ebony Black Keys)
+      function makeKeyTexture(midi, isBlack) {
+        const c = document.createElement('canvas');
+        c.width = isBlack ? 96 : 128;
+        c.height = isBlack ? 256 : 512;
+        const ctx = c.getContext('2d');
+
+        if (!isBlack) {
+          // Warm Ivory #D8D6CE base with subtle dark edge for crisp key separation
+          ctx.fillStyle = '#D8D6CE';
+          ctx.fillRect(0, 0, c.width, c.height);
+          const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+          grad.addColorStop(0, '#C7C5BD');
+          grad.addColorStop(0.18, '#DDDCD5');
+          grad.addColorStop(1, '#D2D0C8');
+          ctx.fillStyle = grad;
+          ctx.fillRect(3, 2, c.width - 6, c.height - 4);
+        } else {
+          // Satin Ebony #14171D base
+          ctx.fillStyle = '#14171D';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.fillStyle = '#1E222B';
+          ctx.fillRect(8, 6, c.width - 16, c.height - 28);
+        }
+
+        const wName = midiToName(midi);
+        const sName = midiToSargam(midi, state.saRoot, false);
+        const isMidC = midi === 60;
+
+        ctx.textAlign = 'center';
+        if (isBlack) {
+          if (state.labelMode === 'both') {
+            ctx.fillStyle = '#FF9F43';
+            ctx.font = 'bold 30px JetBrains Mono, monospace';
+            ctx.fillText(sName, c.width / 2, 182);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 24px JetBrains Mono, monospace';
+            ctx.fillText(wName, c.width / 2, 224);
+          } else if (state.labelMode === 'sargam') {
+            ctx.fillStyle = '#FF9F43';
+            ctx.font = 'bold 34px JetBrains Mono, monospace';
+            ctx.fillText(sName, c.width / 2, 208);
+          } else {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 28px JetBrains Mono, monospace';
+            ctx.fillText(wName, c.width / 2, 208);
+          }
+        } else {
+          if (isMidC) {
+            ctx.fillStyle = 'rgba(200, 75, 0, 0.14)';
+            ctx.fillRect(10, 368, c.width - 20, 124);
+          }
+          if (state.labelMode === 'both') {
+            ctx.fillStyle = '#C84B00';
+            ctx.font = 'bold 36px JetBrains Mono, monospace';
+            ctx.fillText(sName, c.width / 2, 416);
+            ctx.fillStyle = '#111318';
+            ctx.font = 'bold 30px JetBrains Mono, monospace';
+            ctx.fillText(wName, c.width / 2, 470);
+          } else if (state.labelMode === 'sargam') {
+            ctx.fillStyle = '#C84B00';
+            ctx.font = 'bold 40px JetBrains Mono, monospace';
+            ctx.fillText(sName, c.width / 2, 446);
+          } else {
+            ctx.fillStyle = '#111318';
+            ctx.font = 'bold 36px JetBrains Mono, monospace';
+            ctx.fillText(wName, c.width / 2, 446);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      /***********************************************************************
+       * 4. THREE.JS 3D SCENE (BALANCED DARK STUDIO + REALISTIC PSR-E213)
+       ***********************************************************************/
+      const container = document.getElementById('canvas-container');
+      let renderer, scene, camera;
+      const keyMap = new Map();
+      const panelBtnMap = new Map();
+      let lcdCanvas, lcdCtx, lcdTex;
+      let targetGlowGroup, crossoverArcGroup, fallingGroup, btnGlowRing;
+      let activeGlowPillars = [];
+      let hand3D = null;
+      let fallingMeshes = new Map();
+      let activeSongEvents = [];
+
+      // Built-in Smooth Spherical Orbit Camera Controller
+      const camCtrl = {
+        target: { x: 0, y: 0.15, z: -0.65 },
+        desiredTarget: { x: 0, y: 0.15, z: -0.65 },
+        theta: 0, phi: 0.78, radius: 16.2,
+        desiredTheta: 0, desiredPhi: 0.78, desiredRadius: 16.2,
+        dragging: false, panning: false, lastX: 0, lastY: 0
+      };
+
+      const CAM_PRESETS = {
+        play:  { theta: 0,       phi: 0.78, radius: 16.2, tx: 0, ty: 0.15, tz: -0.65 },
+        photo: { theta: 0,       phi: 0.22, radius: 19.2, tx: 0, ty: 0.0,  tz: -1.85 },
+        panel: { theta: 0,       phi: 0.44, radius: 8.6,  tx: 0, ty: 0.55, tz: -3.45 },
+        rear:  { theta: Math.PI, phi: 1.32, radius: 13.0, tx: 0, ty: 0.15, tz: -5.30 }
+      };
+
+      function setCameraPreset(name) {
+        const p = CAM_PRESETS[name];
+        if (!p) return;
+        camCtrl.desiredTheta = p.theta;
+        camCtrl.desiredPhi = p.phi;
+        camCtrl.desiredRadius = p.radius;
+        camCtrl.desiredTarget = { x: p.tx, y: p.ty, z: p.tz };
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active-light', b.dataset.cam === name));
+      }
+
+      function refreshAllKeyLabels() {
+        keyMap.forEach((k, midi) => {
+          const old = k.mat.map;
+          k.mat.map = makeKeyTexture(midi, k.isBlack);
+          k.mat.needsUpdate = true;
+          if (old) old.dispose();
+        });
+      }
+
+      function updateLCD() {
+        if (!lcdCtx) return;
+        const w = lcdCanvas.width, h = lcdCanvas.height;
+        if (!state.powerOn) {
+          lcdCtx.fillStyle = '#252B22';
+          lcdCtx.fillRect(0, 0, w, h);
+          if (lcdTex) lcdTex.needsUpdate = true;
+          return;
+        }
+        // Authentic Olive-Sage Monochrome LCD (#7A8B66) with #1A2414 segment text
+        lcdCtx.fillStyle = '#7A8B66';
+        lcdCtx.fillRect(0, 0, w, h);
+        lcdCtx.strokeStyle = '#33402A';
+        lcdCtx.lineWidth = 4;
+        lcdCtx.strokeRect(4, 4, w - 8, h - 8);
+
+        lcdCtx.fillStyle = '#1A2414';
+        lcdCtx.font = 'bold 20px JetBrains Mono, monospace';
+        const vMap = { piano:'001 GrandPno', harmonium:'021 Harmonim', strings:'049 Strings', flute:'074 Bansuri' };
+        lcdCtx.fillText('VOICE: ' + (vMap[state.voice] || '001 GrandPno'), 16, 32);
+        lcdCtx.fillText('TEMPO:' + String(state.tempo).padStart(3,'0'), 345, 32);
+
+        lcdCtx.font = 'bold 34px JetBrains Mono, monospace';
+        lcdCtx.fillText(state.activeNoteName + '  [' + state.activeSargam + ']', 16, 82);
+
+        lcdCtx.font = 'bold 17px JetBrains Mono, monospace';
+        lcdCtx.fillText('MODE:' + state.mode.toUpperCase() + (state.reverbOn ? ' REV' : ''), 16, 114);
+        lcdCtx.fillText('SA=' + (state.saRoot === 61 ? 'C# KALI 1' : 'C SAFED 1'), 290, 114);
+        if (lcdTex) lcdTex.needsUpdate = true;
+      }
+
+      function makeBadgeSprite(text, borderCss) {
+        const c = document.createElement('canvas');
+        c.width = 320; c.height = 72;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(11, 13, 17, 0.94)';
+        ctx.fillRect(4, 4, 312, 64);
+        ctx.strokeStyle = borderCss;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, 312, 64);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 24px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 160, 44);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sp.scale.set(2.35, 0.54, 1);
+        return sp;
+      }
+
+      // Sleek Smoked-Carbon Articulated 3D Hand (NO Blocky White Slabs!)
+      function createHand3D(side) {
+        const isRight = side === 'rh';
+        const root = new THREE.Group();
+        root.position.set(isRight ? 2.2 : -3.8, 1.32, 1.82);
+
+        const bodyGroup = new THREE.Group();
+        root.add(bodyGroup);
+
+        const carbonMat = new THREE.MeshStandardMaterial({
+          color: 0x1B1F28, roughness: 0.25, metalness: 0.30,
+          transparent: true, opacity: 0.62, depthWrite: false
+        });
+
+        // Sculpted Rounded Palm & Slim Wrist (Flattened Ellipsoid + Cylinder)
+        const palm = new THREE.Mesh(new THREE.SphereGeometry(0.92, 20, 16), carbonMat);
+        palm.scale.set(1.08, 0.22, 0.88);
+        palm.position.set(0, 0.14, 0.78);
+        bodyGroup.add(palm);
+
+        const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.95, 16), carbonMat);
+        wrist.rotation.x = Math.PI / 2;
+        wrist.scale.set(1.2, 1.0, 0.36);
+        wrist.position.set(0, 0.12, 1.72);
+        bodyGroup.add(wrist);
+
+        const specs = [
+          { num: 1, x: -0.92, len: 1.02, zOff: 0.24 },
+          { num: 2, x: -0.48, len: 1.42, zOff: -0.10 },
+          { num: 3, x:  0.00, len: 1.54, zOff: -0.16 },
+          { num: 4, x:  0.46, len: 1.40, zOff: -0.10 },
+          { num: 5, x:  0.88, len: 1.12, zOff: 0.04 }
+        ];
+        const fingers = {};
+        specs.forEach(s => {
+          const fc = FINGER_COLORS[s.num];
+          const lx = isRight ? s.x : -s.x;
+          const pivot = new THREE.Group();
+          pivot.position.set(lx, 0.16, s.zOff);
+
+          const boneGroup = new THREE.Group();
+          pivot.add(boneGroup);
+
+          // Knuckle joint
+          const knuck = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), carbonMat);
+          boneGroup.add(knuck);
+
+          // Slim Proximal Phalanx
+          const prox = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, s.len * 0.54, 12), carbonMat);
+          prox.rotation.x = Math.PI / 2;
+          prox.position.set(0, -0.04, -s.len * 0.27);
+          boneGroup.add(prox);
+
+          // Mid joint
+          const midJ = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), carbonMat);
+          midJ.position.set(0, -0.08, -s.len * 0.54);
+          boneGroup.add(midJ);
+
+          // Slim Distal Phalanx
+          const dist = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, s.len * 0.42, 12), carbonMat);
+          dist.rotation.x = Math.PI / 2.55;
+          dist.position.set(0, -0.22, -s.len * 0.72);
+          boneGroup.add(dist);
+
+          // Glowing Color-Coded Fingertip Capsule
+          const tipMat = new THREE.MeshStandardMaterial({
+            color: fc.hex, emissive: fc.hex, emissiveIntensity: 0.45,
+            roughness: 0.22, metalness: 0.18, transparent: true, opacity: 0.96
+          });
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 14), tipMat);
+          tip.position.set(0, -0.35, -s.len * 0.92);
+          pivot.add(tip);
+
+          // Crisp Numbered Mini-Sprite on Fingertip
+          const nc = document.createElement('canvas');
+          nc.width = 64; nc.height = 64;
+          const nctx = nc.getContext('2d');
+          nctx.fillStyle = fc.css;
+          nctx.beginPath(); nctx.arc(32, 32, 26, 0, Math.PI * 2); nctx.fill();
+          nctx.strokeStyle = '#FFFFFF'; nctx.lineWidth = 4; nctx.stroke();
+          nctx.fillStyle = '#FFFFFF'; nctx.font = 'bold 34px JetBrains Mono, monospace';
+          nctx.textAlign = 'center'; nctx.textBaseline = 'middle';
+          nctx.fillText(String(s.num), 32, 34);
+          const nTex = new THREE.CanvasTexture(nc);
+          nTex.encoding = THREE.sRGBEncoding;
+          const numSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nTex, transparent: true, depthTest: false }));
+          numSp.scale.set(0.32, 0.32, 1);
+          numSp.position.set(0, -0.18, -s.len * 0.92);
+          pivot.add(numSp);
+
+          root.add(pivot);
+          fingers[s.num] = { pivot, boneGroup, tipMat, localX: lx, curl: 0.10, targetCurl: 0.10, active: false };
+        });
+
+        scene.add(root);
+        return { root, bodyGroup, fingers, targetX: root.position.x, targetZ: root.position.z };
+      }
+
+      function initThreeScene() {
+        const w = Math.max(window.innerWidth, 320);
+        const h = Math.max(window.innerHeight, 240);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.92;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090B0E);
+
+        camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 120);
+
+        // Controlled 3-Point Dark Studio Lighting (Zero Overexposure!)
+        scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+        scene.add(new THREE.HemisphereLight(0xd8e4ff, 0x101218, 0.35));
+
+        const mainLight = new THREE.DirectionalLight(0xfff4e6, 0.85);
+        mainLight.position.set(-6, 14, 10);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048;
+        mainLight.shadow.mapSize.height = 2048;
+        mainLight.shadow.camera.near = 2;
+        mainLight.shadow.camera.far = 36;
+        mainLight.shadow.camera.left = -14;
+        mainLight.shadow.camera.right = 14;
+        mainLight.shadow.camera.top = 10;
+        mainLight.shadow.camera.bottom = -10;
+        mainLight.shadow.bias = -0.0005;
+        scene.add(mainLight);
+
+        const rimLight = new THREE.DirectionalLight(0x7aa2f7, 0.35);
+        rimLight.position.set(8, 9, -8);
+        scene.add(rimLight);
+
+        // Subtle Dark Studio Floor
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(60, 40),
+          new THREE.MeshStandardMaterial({ color: 0x111419, roughness: 0.85, metalness: 0.08 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.set(0, -1.22, -1.5);
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // --- AUTHENTIC YAMAHA PSR-E213 3D CHASSIS ---
+        const chassisGroup = new THREE.Group();
+        scene.add(chassisGroup);
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x171A20, roughness: 0.52, metalness: 0.14 });
+        const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.58, metalness: 0.16 });
+        const spkMat = new THREE.MeshStandardMaterial({ map: makeSpeakerMeshTexture(), roughness: 0.78, metalness: 0.12 });
+
+        // Main Base Body
+        const mainBody = new THREE.Mesh(new THREE.BoxGeometry(22.6, 1.32, 7.6), bodyMat);
+        mainBody.position.set(0, -0.52, -2.1);
+        mainBody.castShadow = true; mainBody.receiveShadow = true;
+        chassisGroup.add(mainBody);
+
+        // Upper Control Deck
+        const topDeck = new THREE.Mesh(new THREE.BoxGeometry(22.6, 0.72, 4.1), bodyMat);
+        topDeck.position.set(0, 0.36, -3.85);
+        topDeck.castShadow = true; topDeck.receiveShadow = true;
+        chassisGroup.add(topDeck);
+
+        // Music-Rest Slot on Top Rear Edge
+        const restSlot = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 0.22), darkTrimMat);
+        restSlot.position.set(0, 0.71, -5.62);
+        chassisGroup.add(restSlot);
+
+        // Chamfered Left & Right Side Cheeks
+        [-11.0, 11.0].forEach(x => {
+          const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.88, 3.65), darkTrimMat);
+          cheek.position.set(x, -0.04, -0.08);
+          cheek.castShadow = true; cheek.receiveShadow = true;
+          chassisGroup.add(cheek);
+        });
+
+        // Left & Right Perforated Speaker Grilles
+        [-8.85, 8.85].forEach(x => {
+          const spk = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.10, 3.15), spkMat);
+          spk.position.set(x, 0.74, -3.78);
+          spk.receiveShadow = true;
+          chassisGroup.add(spk);
+        });
+
+        // Curved Dark Charcoal Bridge Strip + Properly Proportioned YAMAHA Badge
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(21.4, 0.16, 0.62), darkTrimMat);
+        bridge.position.set(0, 0.64, -1.78);
+        bridge.receiveShadow = true;
+        chassisGroup.add(bridge);
+
+        const yamahaBadge = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.2, 0.45),
+          new THREE.MeshStandardMaterial({ map: makeYamahaBridgeTexture(), roughness: 0.45, metalness: 0.1 })
+        );
+        yamahaBadge.rotation.x = -Math.PI / 2;
+        yamahaBadge.position.set(0, 0.73, -1.78);
+        chassisGroup.add(yamahaBadge);
+
+        // Inverted-Trapezoid Control Console (Brushed Silver-Blue #A6B3C2)
+        const trapShape = new THREE.Shape();
+        trapShape.moveTo(-6.25, -1.55);
+        trapShape.lineTo(6.25, -1.55);
+        trapShape.lineTo(6.65, 1.55);
+        trapShape.lineTo(-6.65, 1.55);
+        trapShape.closePath();
+        const trapGeo = new THREE.ExtrudeGeometry(trapShape, { depth: 0.10, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+        const faceplateBase = new THREE.Mesh(
+          trapGeo,
+          new THREE.MeshStandardMaterial({ color: 0x8F9CAA, roughness: 0.48, metalness: 0.22 })
+        );
+        faceplateBase.rotation.x = -Math.PI / 2;
+        faceplateBase.position.set(0, 0.72, -3.85);
+        faceplateBase.receiveShadow = true;
+        chassisGroup.add(faceplateBase);
+
+        // High-Res Printed Silver-Blue Silkscreen Overlay
+        const faceplateTop = new THREE.Mesh(
+          new THREE.PlaneGeometry(12.6, 2.38),
+          new THREE.MeshStandardMaterial({ map: makeSilverFaceplateTexture(), roughness: 0.48, metalness: 0.22 })
+        );
+        faceplateTop.rotation.x = -Math.PI / 2;
+        faceplateTop.position.set(0, 0.855, -3.52);
+        faceplateTop.receiveShadow = true;
+        chassisGroup.add(faceplateTop);
+
+        // Top Dark Slate-Grey Legend Band (#3B4350)
+        const legendBand = new THREE.Mesh(
+          new THREE.PlaneGeometry(12.9, 0.64),
+          new THREE.MeshStandardMaterial({ map: makeLegendBandTexture(), roughness: 0.55, metalness: 0.12 })
+        );
+        legendBand.rotation.x = -Math.PI / 2;
+        legendBand.position.set(0, 0.858, -5.06);
+        chassisGroup.add(legendBand);
+
+        // Recessed Olive-Sage Monochrome LCD Display
+        lcdCanvas = document.createElement('canvas');
+        lcdCanvas.width = 512; lcdCanvas.height = 128;
+        lcdCtx = lcdCanvas.getContext('2d');
+        lcdTex = new THREE.CanvasTexture(lcdCanvas);
+        lcdTex.encoding = THREE.sRGBEncoding;
+        updateLCD();
+
+        const lcdBezel = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.08, 1.12), darkTrimMat);
+        lcdBezel.position.set(-0.08, 0.85, -3.72);
+        chassisGroup.add(lcdBezel);
+
+        const lcdScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.22, 0.90),
+          new THREE.MeshBasicMaterial({ map: lcdTex })
+        );
+        lcdScreen.rotation.x = -Math.PI / 2;
+        lcdScreen.position.set(-0.08, 0.895, -3.72);
+        chassisGroup.add(lcdScreen);
+
+        // Helper for all 34 Clickable 3D Physical Panel Buttons
+        function addPanelButton(id, x, z, w, d, colorHex, isRound = false, yPos = 0.89) {
+          const geo = isRound
+            ? new THREE.CylinderGeometry(w / 2, w / 2, 0.11, 20)
+            : new THREE.BoxGeometry(w, 0.11, d);
+          const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.36, metalness: 0.18 });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(x, yPos, z);
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          mesh.userData = { type: 'panelBtn', id };
+          chassisGroup.add(mesh);
+          panelBtnMap.set(id, { mesh, mat, baseHex: colorHex, pos: new THREE.Vector3(x, yPos + 0.09, z) });
+          return mesh;
+        }
+
+        // 1. Power, Rotary Master Volume Knob (with pointer notch), Demo, Metronome, Tempo
+        addPanelButton('STANDBY', -5.45, -4.30, 0.42, 0.22, 0xC8CDD6);
+        const volKnob = addPanelButton('VOLUME', -4.45, -3.78, 0.62, 0.62, 0x1E222B, true, 0.96);
+        const volNotch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.24), new THREE.MeshBasicMaterial({ color: 0xE5E7EB }));
+        volNotch.position.set(0, 0.06, -0.14);
+        volKnob.add(volNotch);
+        addPanelButton('DEMO', -5.45, -3.72, 0.38, 0.20, 0xC8CDD6);
+        addPanelButton('METRONOME', -3.55, -4.05, 0.44, 0.20, 0xD4D8E0);
+        addPanelButton('TEMPO', -3.55, -3.62, 0.44, 0.20, 0xD4D8E0);
+
+        // 2. Vertical Y.E.S. Column Left of LCD (L, R, LISTEN, TIMING, WAITING)
+        addPanelButton('YES_L',       -2.32, -4.28, 0.32, 0.18, 0xD4D8E0);
+        addPanelButton('YES_R',       -1.92, -4.28, 0.32, 0.18, 0xD4D8E0);
+        addPanelButton('YES_LISTEN',  -2.12, -3.96, 0.50, 0.18, 0x2563EB);
+        addPanelButton('YES_TIMING',  -2.12, -3.66, 0.50, 0.18, 0x2563EB);
+        addPanelButton('YES_WAITING', -2.12, -3.36, 0.50, 0.18, 0x2563EB);
+
+        // 3. 4 Transport Pills + Signature Silver-Ringed START/STOP
+        addPanelButton('ACMP',  -4.55, -2.84, 0.36, 0.26, 0xD4D8E0);
+        addPanelButton('INTRO', -3.92, -2.84, 0.36, 0.26, 0xD4D8E0);
+        addPanelButton('MAIN',  -3.28, -2.84, 0.36, 0.26, 0xD4D8E0);
+        addPanelButton('SYNC',  -2.64, -2.84, 0.36, 0.26, 0xD4D8E0);
+
+        const ssRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.28, 0.39, 28),
+          new THREE.MeshStandardMaterial({ color: 0xD8DEE9, side: THREE.DoubleSide, metalness: 0.65, roughness: 0.22 })
+        );
+        ssRing.rotation.x = -Math.PI / 2;
+        ssRing.position.set(-1.92, 0.865, -2.84);
+        chassisGroup.add(ssRing);
+        addPanelButton('START_STOP', -1.92, -2.84, 0.52, 0.52, 0x161920, true, 0.90);
+
+        // 4. Right of LCD: SONG, STYLE, VOICE, FUNCTION
+        addPanelButton('SONG',     2.15, -4.25, 0.54, 0.20, 0xD4D8E0);
+        addPanelButton('STYLE',    2.15, -3.92, 0.54, 0.20, 0xD4D8E0);
+        addPanelButton('VOICE',    2.15, -3.59, 0.54, 0.20, 0xD4D8E0);
+        addPanelButton('FUNCTION', 2.95, -4.25, 0.48, 0.20, 0xC8CDD6);
+
+        // 5. Full 3x4 Individual 0-9 / - / + Numpad Buttons Inside Printed Circular Ring
+        const numLayout = [['1','2','3'],['4','5','6'],['7','8','9'],['-','0','+']];
+        numLayout.forEach((row, r) => {
+          row.forEach((key, c) => {
+            addPanelButton('NUM_' + key, 3.92 + c * 0.44, -4.24 + r * 0.32, 0.30, 0.20, 0xC8CDD6);
+          });
+        });
+
+        // 6. Signature Orange PORTABLE GRAND + Round Dark SOUND FX KIT & REVERB
+        addPanelButton('PORTABLE_GRAND', 2.25, -2.84, 0.46, 0.46, 0xFF6A00, true, 0.90);
+        addPanelButton('SFX_KIT',        3.38, -2.84, 0.42, 0.42, 0x1F242E, true, 0.90);
+        addPanelButton('REVERB',         4.35, -2.84, 0.42, 0.42, 0x1F242E, true, 0.90);
+
+        // 7. Rear-Panel Ports (DC IN 12V, PHONES/OUTPUT, SUSTAIN, Dual 5-Pin MIDI IN / OUT with Pin Holes)
+        function addRearPort(id, x, col, isMidi = false) {
+          const r = isMidi ? 0.28 : 0.19;
+          const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.5 });
+          const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.22, 18), mat);
+          mesh.rotation.x = Math.PI / 2;
+          mesh.position.set(x, 0.05, -5.92);
+          mesh.userData = { type: 'panelBtn', id };
+          chassisGroup.add(mesh);
+
+          if (isMidi) {
+            const pinMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
+            for (let i = 0; i < 5; i++) {
+              const ang = Math.PI * 0.15 + (i / 4) * Math.PI * 0.7;
+              const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 8), pinMat);
+              pin.rotation.x = Math.PI / 2;
+              pin.position.set(x + Math.cos(ang) * 0.13, 0.05 + Math.sin(ang) * 0.13, -5.93);
+              chassisGroup.add(pin);
+            }
+          }
+          panelBtnMap.set(id, { mesh, mat, baseHex: col, pos: new THREE.Vector3(x, 0.05, -6.12) });
+        }
+        addRearPort('PORT_MIDI_OUT', -4.2, 0x38BDF8, true);
+        addRearPort('PORT_MIDI_IN',  -3.3, 0xFF6A00, true);
+        addRearPort('PORT_SUSTAIN',  -1.8, 0x94A3B8, false);
+        addRearPort('PORT_PHONES',   -0.9, 0x94A3B8, false);
+        addRearPort('PORT_DC',        0.4, 0xEF4444, false);
+
+        // Panel Button Pulsing Glow Ring
+        btnGlowRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.30, 0.44, 24),
+          new THREE.MeshBasicMaterial({ color: 0xFF6A00, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        btnGlowRing.rotation.x = -Math.PI / 2;
+        btnGlowRing.visible = false;
+        scene.add(btnGlowRing);
+
+        // --- 61 REALISTIC KEYS (WARM IVORY + SATIN EBONY + CRISP DARK GAPS) ---
+        const whiteW = 0.545, whiteGap = 0.045, stepW = whiteW + whiteGap;
+        const totalW = 36 * stepW;
+        const startX = -totalW / 2 + stepW / 2;
+        let wIdx = 0;
+
+        for (let m = START_MIDI; m <= END_MIDI; m++) {
+          const isBlack = IS_BLACK[m % 12];
+          let x;
+          if (!isBlack) {
+            x = startX + wIdx * stepW;
+            wIdx++;
+          } else {
+            x = startX + (wIdx - 0.5) * stepW;
+          }
+
+          const pivot = new THREE.Group();
+          pivot.position.set(x, isBlack ? 0.22 : 0.05, -1.45);
+
+          const tex = makeKeyTexture(m, isBlack);
+          const mat = new THREE.MeshStandardMaterial({
+            map: tex,
+            roughness: isBlack ? 0.28 : 0.34,
+            metalness: isBlack ? 0.10 : 0.04,
+            emissive: 0x000000, emissiveIntensity: 0
+          });
+
+          const geo = isBlack
+            ? new THREE.BoxGeometry(0.33, 0.32, 1.92)
+            : new THREE.BoxGeometry(whiteW, 0.30, 3.14);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(0, 0, isBlack ? 0.96 : 1.57);
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          mesh.userData = { type: 'key', midi: m };
+          pivot.add(mesh);
+          scene.add(pivot);
+
+          keyMap.set(m, { isBlack, x, pivot, mat, mesh, rot: 0, targetRot: 0, hiHex: null });
+        }
+
+        targetGlowGroup = new THREE.Group(); scene.add(targetGlowGroup);
+        crossoverArcGroup = new THREE.Group(); scene.add(crossoverArcGroup);
+        fallingGroup = new THREE.Group(); scene.add(fallingGroup);
+        hand3D = { rh: createHand3D('rh'), lh: createHand3D('lh') };
+
+        // Pointer Raycasting + Built-in Orbit/Pan/Zoom
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const dom = renderer.domElement;
+        let activePointerMidi = null;
+
+        function getIntersects(clientX, clientY) {
+          const rect = dom.getBoundingClientRect();
+          pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const targets = [];
+          keyMap.forEach(k => targets.push(k.mesh));
+          panelBtnMap.forEach(b => targets.push(b.mesh));
+          return raycaster.intersectObjects(targets, false);
+        }
+
+        dom.addEventListener('contextmenu', e => e.preventDefault());
+
+        dom.addEventListener('pointerdown', e => {
+          ensureAudio();
+          const hits = getIntersects(e.clientX, e.clientY);
+          if (hits.length && e.button === 0) {
+            const ud = hits[0].object.userData;
+            if (ud.type === 'key') {
+              activePointerMidi = ud.midi;
+              triggerKeyDown(ud.midi, 'user');
+              return;
+            }
+            if (ud.type === 'panelBtn') {
+              handlePanelButtonClick(ud.id);
+              return;
+            }
+          }
+          camCtrl.dragging = true;
+          camCtrl.panning = (e.button === 2 || e.shiftKey);
+          camCtrl.lastX = e.clientX; camCtrl.lastY = e.clientY;
+        });
+
+        window.addEventListener('pointermove', e => {
+          if (camCtrl.dragging) {
+            const dx = e.clientX - camCtrl.lastX;
+            const dy = e.clientY - camCtrl.lastY;
+            camCtrl.lastX = e.clientX; camCtrl.lastY = e.clientY;
+            if (camCtrl.panning) {
+              camCtrl.desiredTarget.x = Math.max(-10, Math.min(10, camCtrl.desiredTarget.x - dx * 0.02));
+              camCtrl.desiredTarget.z = Math.max(-8, Math.min(4, camCtrl.desiredTarget.z - dy * 0.02));
+            } else {
+              camCtrl.desiredTheta -= dx * 0.006;
+              camCtrl.desiredPhi = Math.max(0.18, Math.min(1.48, camCtrl.desiredPhi - dy * 0.006));
+            }
+            return;
+          }
+          const hits = getIntersects(e.clientX, e.clientY);
+          const tt = document.getElementById('hover-tooltip');
+          if (hits.length && hits[0].object.userData.type === 'panelBtn') {
+            const info = BUTTON_INFO[hits[0].object.userData.id];
+            if (info) {
+              document.getElementById('tt-title').textContent = info.name;
+              document.getElementById('tt-sub').textContent = info.zone + ' — Click to inspect';
+              tt.style.left = (e.clientX + 12) + 'px';
+              tt.style.top = (e.clientY + 12) + 'px';
+              tt.style.display = 'block';
+              dom.style.cursor = 'pointer';
+              return;
+            }
+          }
+          tt.style.display = 'none';
+          dom.style.cursor = hits.length ? 'pointer' : 'grab';
+        });
+
+        window.addEventListener('pointerup', () => {
+          camCtrl.dragging = false;
+          if (activePointerMidi !== null) {
+            triggerKeyUp(activePointerMidi);
+            activePointerMidi = null;
+          }
+        });
+
+        dom.addEventListener('wheel', e => {
+          e.preventDefault();
+          camCtrl.desiredRadius = Math.max(6.2, Math.min(28, camCtrl.desiredRadius + e.deltaY * 0.012));
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+          const nw = Math.max(window.innerWidth, 320);
+          const nh = Math.max(window.innerHeight, 240);
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        });
+      }
+
+      initThreeScene();
+
+      /***********************************************************************
+       * 5. GLOW GUIDES, 3D HANDS MODES (ON / TIPS ONLY / OFF) & CROSSOVER ARCS
+       ***********************************************************************/
+      function applyHandsVisibility() {
+        if (!hand3D) return;
+        const m = state.handsMode; // on | tips | off
+        ['rh', 'lh'].forEach(side => {
+          const h = hand3D[side];
+          h.root.visible = (m !== 'off');
+          h.bodyGroup.visible = (m === 'on');
+          Object.values(h.fingers).forEach(f => {
+            f.boneGroup.visible = (m === 'on');
+          });
+        });
+      }
+
+      function highlightPanelButton(btnId) {
+        if (!btnGlowRing) return;
+        const b = panelBtnMap.get(btnId);
+        if (!b) { btnGlowRing.visible = false; return; }
+        btnGlowRing.position.copy(b.pos);
+        btnGlowRing.rotation.x = btnId.startsWith('PORT_') ? 0 : -Math.PI / 2;
+        btnGlowRing.visible = true;
+      }
+
+      function setTargetKeyGlows(targets, nextTarget = null) {
+        while (targetGlowGroup.children.length) targetGlowGroup.remove(targetGlowGroup.children[0]);
+        activeGlowPillars = [];
+        keyMap.forEach(k => { k.hiHex = null; });
+
+        targets.forEach(t => {
+          const k = keyMap.get(t.midi);
+          if (!k) return;
+          const fInfo = t.finger ? FINGER_COLORS[t.finger] : null;
+          const hex = fInfo ? fInfo.hex : (t.hand === 'lh' ? 0x00D2FF : 0xFF6A00);
+          const css = fInfo ? fInfo.css : (t.hand === 'lh' ? '#00D2FF' : '#FF6A00');
+          k.hiHex = hex;
+
+          const zPos = k.isBlack ? -0.35 : 0.68;
+          const yBase = k.isBlack ? 0.40 : 0.22;
+
+          // Sleek translucent light guide (not blinding)
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.19, 1.9, 16, 1, true),
+            new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+          );
+          pillar.position.set(k.x, yBase + 0.95, zPos);
+          targetGlowGroup.add(pillar);
+
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.22, 0.32, 24),
+            new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+          );
+          halo.rotation.x = -Math.PI / 2;
+          halo.position.set(k.x, yBase + 0.03, zPos);
+          targetGlowGroup.add(halo);
+
+          const hPref = t.hand === 'lh' ? 'L' : 'R';
+          const fLabel = fInfo ? `${hPref}${t.finger} · ` : '';
+          const badge = makeBadgeSprite(`${fLabel}${midiToName(t.midi)} · ${midiToSargam(t.midi, state.saRoot, false)}`, css);
+          badge.position.set(k.x, yBase + 2.25, zPos);
+          targetGlowGroup.add(badge);
+
+          activeGlowPillars.push({ pillar, halo, badge });
+        });
+
+        if (nextTarget && keyMap.has(nextTarget.midi)) {
+          const nk = keyMap.get(nextTarget.midi);
+          const nHex = nextTarget.finger ? FINGER_COLORS[nextTarget.finger].hex : 0xFFFFFF;
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.18, 0.27, 20),
+            new THREE.MeshBasicMaterial({ color: nHex, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(nk.x, nk.isBlack ? 0.42 : 0.24, nk.isBlack ? -0.35 : 0.68);
+          targetGlowGroup.add(ring);
+        }
+
+        keyMap.forEach((k, m) => {
+          if (!state.pressedKeys.has(m)) {
+            k.mat.emissive.setHex(k.hiHex || 0x000000);
+            k.mat.emissiveIntensity = k.hiHex ? 0.42 : 0;
+          }
+        });
+      }
+
+      function showCrossoverArc(fromMidi, toMidi, type) {
+        while (crossoverArcGroup.children.length) crossoverArcGroup.remove(crossoverArcGroup.children[0]);
+        if (!type || fromMidi === null || toMidi === null) return;
+        const k1 = keyMap.get(fromMidi), k2 = keyMap.get(toMidi);
+        if (!k1 || !k2) return;
+
+        const col = type === 'THUMB UNDER' ? 0xFF6A00 : 0x00D2FF;
+        const midX = (k1.x + k2.x) / 2;
+        const yPeak = type === 'THUMB UNDER' ? 1.50 : 2.15;
+        const curve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(k1.x, 0.52, 0.45),
+          new THREE.Vector3(midX, yPeak, 0.35),
+          new THREE.Vector3(k2.x, 0.52, 0.45)
+        );
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 22, 0.048, 8, false),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.90 })
+        );
+        crossoverArcGroup.add(tube);
+
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 12), new THREE.MeshBasicMaterial({ color: col }));
+        cone.position.set(k2.x, 0.62, 0.45);
+        cone.rotation.x = Math.PI;
+        crossoverArcGroup.add(cone);
+
+        const badge = makeBadgeSprite(type === 'THUMB UNDER' ? '⤵ THUMB UNDER (R1)' : '⤴ CROSS OVER', type === 'THUMB UNDER' ? '#FF6A00' : '#00D2FF');
+        badge.position.set(midX, yPeak + 0.42, 0.35);
+        crossoverArcGroup.add(badge);
+      }
+
+      function updateFingerCoaching(targets, nextTarget, cueTag, cueText, crossoverFromMidi = null) {
+        ['lh', 'rh'].forEach(side => {
+          for (let f = 1; f <= 5; f++) {
+            const el = document.getElementById(`hud-${side}-${f}`);
+            if (el) {
+              el.setAttribute('fill', '#1F242E');
+              el.setAttribute('stroke', '#4B5364');
+              el.setAttribute('stroke-dasharray', 'none');
+              el.setAttribute('stroke-width', '1.5');
+            }
+          }
+          if (hand3D && hand3D[side]) {
+            Object.values(hand3D[side].fingers).forEach(fn => { fn.targetCurl = 0.10; fn.active = false; });
+          }
+        });
+
+        targets.forEach(t => {
+          const fNum = t.finger || 1;
+          const side = t.hand === 'lh' ? 'lh' : 'rh';
+          const fc = FINGER_COLORS[fNum];
+          const el = document.getElementById(`hud-${side}-${fNum}`);
+          if (el) {
+            el.setAttribute('fill', fc.css);
+            el.setAttribute('stroke', '#FFFFFF');
+            el.setAttribute('stroke-width', '2');
+          }
+          const k = keyMap.get(t.midi);
+          if (k && hand3D && hand3D[side]) {
+            const h = hand3D[side];
+            const fn = h.fingers[fNum];
+            h.targetX = k.x - fn.localX;
+            h.targetZ = k.isBlack ? 0.92 : 1.76;
+            fn.targetCurl = 0.46;
+            fn.active = true;
+          }
+        });
+
+        if (nextTarget && nextTarget.finger) {
+          const side = nextTarget.hand === 'lh' ? 'lh' : 'rh';
+          const fc = FINGER_COLORS[nextTarget.finger];
+          const el = document.getElementById(`hud-${side}-${nextTarget.finger}`);
+          if (el && el.getAttribute('fill') === '#1F242E') {
+            el.setAttribute('stroke', fc.css);
+            el.setAttribute('stroke-dasharray', '4 2');
+            el.setAttribute('stroke-width', '2.2');
+          }
+          document.getElementById('cue-next').textContent = `Next: ${side.toUpperCase()[0]}${nextTarget.finger} (${fc.name}) on ${midiToName(nextTarget.midi)}`;
+        } else {
+          document.getElementById('cue-next').textContent = '';
+        }
+
+        document.getElementById('cue-tag').textContent = cueTag;
+        if (cueText) document.getElementById('cue-text').textContent = cueText;
+
+        const isCross = cueTag.includes('THUMB UNDER') ? 'THUMB UNDER' : (cueTag.includes('CROSS OVER') ? 'CROSS OVER' : null);
+        if (isCross && targets.length && crossoverFromMidi !== null) {
+          showCrossoverArc(crossoverFromMidi, targets[0].midi, isCross);
+        } else {
+          showCrossoverArc(null, null, null);
+        }
+      }
+
+      /***********************************************************************
+       * 6. INTERACTIONS, INSPECTOR & 4 LEARNING MODES
+       ***********************************************************************/
+      function inspectButton(id) {
+        const info = BUTTON_INFO[id];
+        if (!info) return;
+        state.inspectedBtn = id;
+        document.getElementById('insp-name').textContent = info.name;
+        document.getElementById('insp-zone').textContent = info.zone;
+        document.getElementById('insp-what').textContent = info.what;
+        document.getElementById('insp-mech').textContent = info.mech;
+        document.getElementById('insp-tip').textContent = info.tip;
+        highlightPanelButton(id);
+      }
+
+      function handlePanelButtonClick(id) {
+        inspectButton(id);
+        playClickSound(true);
+        if (id === 'STANDBY') {
+          if (state.mode === 'warmup' && state.warmupChecklist === 0) {
+            state.powerOn = true;
+            state.warmupChecklist = 1;
+            highlightPanelButton('PORTABLE_GRAND');
+            renderModeSidebar();
+            showToast('Step 1 Done! Now click the Orange PORTABLE GRAND button.');
+          } else {
+            state.powerOn = !state.powerOn;
+            document.getElementById('power-led').classList.toggle('off', !state.powerOn);
+            showToast(state.powerOn ? 'Yamaha PSR-E213 Powered ON' : 'Yamaha PSR-E213 Standby');
+          }
+          updateLCD();
+        } else if (id === 'PORTABLE_GRAND') {
+          state.voice = 'piano';
+          document.getElementById('voice-sel').value = 'piano';
+          if (state.mode === 'warmup' && state.warmupChecklist <= 1) {
+            state.warmupChecklist = 2;
+            highlightPanelButton(null);
+            renderModeSidebar();
+            updateWarmupGuidance();
+            showToast('Grand Piano Ready! Now play the glowing C4–G4 warmup keys.');
+          } else {
+            showToast('Reset to Voice 001: Stereo Grand Piano');
+          }
+          updateLCD();
+        } else if (id === 'VOICE') {
+          const order = ['piano', 'harmonium', 'strings', 'flute'];
+          state.voice = order[(order.indexOf(state.voice) + 1) % order.length];
+          document.getElementById('voice-sel').value = state.voice;
+          updateLCD();
+          showToast('Voice changed to: ' + state.voice.toUpperCase());
+        } else if (id === 'REVERB') {
+          state.reverbOn = !state.reverbOn;
+          updateLCD();
+          showToast('Reverb: ' + (state.reverbOn ? 'ON' : 'OFF'));
+        } else if (id === 'METRONOME') {
+          state.metronomeOn = !state.metronomeOn;
+          showToast('Metronome: ' + (state.metronomeOn ? 'ON (' + state.tempo + ' BPM)' : 'OFF'));
+        } else if (id === 'START_STOP') {
+          if (state.mode === 'songs') {
+            state.songPlaying = !state.songPlaying;
+            renderModeSidebar();
+          } else {
+            state.metronomeOn = !state.metronomeOn;
+          }
+        }
+      }
+
+      function triggerKeyDown(midi, source = 'user') {
+        if (midi < START_MIDI || midi > END_MIDI) return;
+        state.pressedKeys.add(midi);
+        state.activeNoteName = midiToName(midi);
+        state.activeSargam = midiToSargam(midi, state.saRoot, false);
+        updateLCD();
+        playNoteAudio(midi);
+
+        const k = keyMap.get(midi);
+        if (k) {
+          k.targetRot = 0.085;
+          k.mat.emissive.setHex(0x00D2FF);
+          k.mat.emissiveIntensity = 0.55;
+        }
+        if (source === 'demo') return;
+
+        if (state.mode === 'warmup') {
+          const target = state.warmupSeq[state.warmupStep];
+          if (midi === target) {
+            state.warmupChecklist = 2;
+            state.warmupStep = (state.warmupStep + 1) % state.warmupSeq.length;
+            updateWarmupGuidance();
+          }
+        } else if (state.mode === 'sargam') {
+          const al = ALANKARS[state.alankarIdx];
+          const target = state.saRoot + al.steps[state.alankarStep];
+          if (midi === target) {
+            state.alankarStep = (state.alankarStep + 1) % al.steps.length;
+            updateSargamGuidance();
+          }
+        } else if (state.mode === 'ear') {
+          if (midi === state.earTargetMidi) {
+            state.earScore++;
+            showToast(`Spot on! That was ${midiToName(midi)} (${midiToSargam(midi, state.saRoot, false)})`);
+            newEarChallenge();
+          } else {
+            const dir = midi < state.earTargetMidi ? 'HIGHER (Move Right →)' : 'LOWER (Move Left ←)';
+            updateFingerCoaching([{ midi: state.earRefMidi, hand: 'rh', finger: 1 }], null, 'EAR HINT', `You played ${midiToName(midi)}. Target voice is ${dir}!`);
+          }
+        } else if (state.mode === 'songs') {
+          if (state.waitingNotes.has(midi)) {
+            state.waitingNotes.delete(midi);
+            activeSongEvents.forEach(ev => {
+              if (!ev.hit && ev.m === midi && ev.t <= state.songTime + 0.35) ev.hit = true;
+            });
+          }
+        }
+      }
+
+      function triggerKeyUp(midi) {
+        state.pressedKeys.delete(midi);
+        stopNoteAudio(midi);
+        const k = keyMap.get(midi);
+        if (k) {
+          k.targetRot = 0;
+          k.mat.emissive.setHex(k.hiHex || 0x000000);
+          k.mat.emissiveIntensity = k.hiHex ? 0.42 : 0;
+        }
+      }
+
+      function updateWarmupGuidance() {
+        const m = state.warmupSeq[state.warmupStep];
+        const f = state.warmupFingers[state.warmupStep];
+        const nextIdx = (state.warmupStep + 1) % state.warmupSeq.length;
+        const nextT = { midi: state.warmupSeq[nextIdx], hand: 'rh', finger: state.warmupFingers[nextIdx] };
+        const curT = [{ midi: m, hand: 'rh', finger: f }];
+        setTargetKeyGlows(curT, nextT);
+        updateFingerCoaching(curT, nextT, 'HOLD POSITION', `Keep wrist relaxed! Press ${midiToName(m)} with R${f} (${FINGER_COLORS[f].name}).`);
+      }
+
+      function updateSargamGuidance() {
+        const al = ALANKARS[state.alankarIdx];
+        const isKali1 = (state.saRoot === 61);
+        const fArr = isKali1 ? al.fingersCs : al.fingersC;
+        const cArr = isKali1 ? al.cuesCs : al.cuesC;
+
+        const idx = state.alankarStep;
+        const m = state.saRoot + al.steps[idx];
+        const f = fArr[idx];
+        const nextIdx = (idx + 1) % al.steps.length;
+        const nextT = { midi: state.saRoot + al.steps[nextIdx], hand: 'rh', finger: fArr[nextIdx] };
+        const prevMidi = idx > 0 ? state.saRoot + al.steps[idx - 1] : null;
+        const prevF = idx > 0 ? fArr[idx - 1] : null;
+
+        let tag = 'HOLD POSITION';
+        if (prevF !== null) {
+          if (m > prevMidi && f < prevF) tag = 'THUMB UNDER';
+          else if (m < prevMidi && f > prevF) tag = 'CROSS OVER';
+        }
+        const cue = (cArr && cArr[idx]) ? cArr[idx] : `${tag}: Press ${midiToSargam(m, state.saRoot, false)} (${midiToName(m)}) with R${f} (${FINGER_COLORS[f].name}).`;
+        const curT = [{ midi: m, hand: 'rh', finger: f }];
+        setTargetKeyGlows(curT, nextT);
+        updateFingerCoaching(curT, nextT, tag, cue, prevMidi);
+      }
+
+      function newEarChallenge() {
+        const pool = [57,59,60,62,64,65,67,69];
+        state.earRefMidi = 60;
+        let cand = pool[Math.floor(Math.random() * pool.length)];
+        if (cand === state.earRefMidi) cand = 64;
+        state.earTargetMidi = cand;
+        setTargetKeyGlows([{ midi: state.earRefMidi, hand: 'rh', finger: 1 }]);
+        updateFingerCoaching([{ midi: state.earRefMidi, hand: 'rh', finger: 1 }], null, 'EAR HUNT', 'Click "Play Reference + Hidden Note", listen if it goes Higher (Right) or Lower (Left) than C4, then press it!');
+        renderModeSidebar();
+      }
+
+      function playEarPair() {
+        ensureAudio();
+        playNoteAudio(state.earRefMidi);
+        setTimeout(() => stopNoteAudio(state.earRefMidi), 450);
+        setTimeout(() => {
+          playNoteAudio(state.earTargetMidi);
+          setTimeout(() => stopNoteAudio(state.earTargetMidi), 550);
+        }, 600);
+      }
+
+      function rebuildSongNotes() {
+        fallingMeshes.forEach(m => fallingGroup.remove(m));
+        fallingMeshes.clear();
+        state.waitingNotes.clear();
+        state.songTime = 0;
+        const song = SONGS[state.songIdx];
+        activeSongEvents = song.notes.map((n, i) => ({ ...n, id: i, played: false, hit: false }));
+        const SPEED_Y = 3.2;
+        activeSongEvents.forEach(ev => {
+          const k = keyMap.get(ev.m);
+          if (!k) return;
+          const barH = Math.max(0.32, ev.d * SPEED_Y * 0.78);
+          const col = ev.f ? FINGER_COLORS[ev.f].hex : (ev.h === 'lh' ? 0x00D2FF : 0xFF6A00);
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(k.isBlack ? 0.24 : 0.40, barH, 0.20),
+            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, transparent: true, opacity: 0.9 })
+          );
+          mesh.position.set(k.x, (ev.t + 1.0) * SPEED_Y + barH / 2, -1.5);
+          mesh.userData = { ev, barH };
+          fallingGroup.add(mesh);
+          fallingMeshes.set(ev.id, mesh);
+        });
+      }
+
+      function stopDemo() {
+        if (state.demoTimer) { clearInterval(state.demoTimer); state.demoTimer = null; }
+        state.demoRunning = false;
+        const btn = document.getElementById('btn-demo-run');
+        if (btn) btn.textContent = '▶ Demo Finger Movement';
+      }
+
+      function toggleDemoMovement(seq) {
+        if (state.demoRunning) { stopDemo(); return; }
+        state.demoRunning = true;
+        const btn = document.getElementById('btn-demo-run');
+        if (btn) btn.textContent = '⏸ Pause Demo';
+        let i = 0;
+        const stepMs = Math.round(450 / state.demoSpeed);
+        const tick = () => {
+          if (!state.demoRunning || i >= seq.length) { stopDemo(); return; }
+          const cur = seq[i];
+          const nxt = seq[(i + 1) % seq.length];
+          const prev = i > 0 ? seq[i - 1] : null;
+          let tag = 'HOLD POSITION';
+          if (prev) {
+            if (cur.midi > prev.midi && cur.finger < prev.finger) tag = 'THUMB UNDER';
+            else if (cur.midi < prev.midi && cur.finger > prev.finger) tag = 'CROSS OVER';
+          }
+          setTargetKeyGlows([cur], nxt);
+          updateFingerCoaching([cur], nxt, tag, `Demo (${state.demoSpeed}x): R${cur.finger} (${FINGER_COLORS[cur.finger].name}) on ${midiToName(cur.midi)}`, prev ? prev.midi : null);
+          triggerKeyDown(cur.midi, 'demo');
+          setTimeout(() => triggerKeyUp(cur.midi), Math.max(150, stepMs * 0.7));
+          i++;
+        };
+        tick();
+        state.demoTimer = setInterval(tick, stepMs);
+      }
+
+      function renderModeSidebar() {
+        const box = document.getElementById('mode-content');
+        const speedHtml = `
+          <div class="row">
+            <span style="color:#9CA3AF;font-size:11px;">Demo Speed:</span>
+            <select id="demo-speed-sel" style="width:128px;">
+              <option value="0.25" ${state.demoSpeed===0.25?'selected':''}>0.25x Slow-Mo</option>
+              <option value="0.5"  ${state.demoSpeed===0.5?'selected':''}>0.5x Slow</option>
+              <option value="0.75" ${state.demoSpeed===0.75?'selected':''}>0.75x Study</option>
+              <option value="1"    ${state.demoSpeed===1?'selected':''}>1.0x Normal</option>
+            </select>
+          </div>`;
+
+        if (state.mode === 'warmup') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="mono" style="font-size:10px;color:#FF6A00;font-weight:700;">STEP 1: 5-FINGER WARMUP</div>
+              <div class="check-item ${state.warmupChecklist>0?'done':'curr'}">${state.warmupChecklist>0?'✓':'→'} 1. Click STANDBY/ON (top-left)</div>
+              <div class="check-item ${state.warmupChecklist>1?'done':state.warmupChecklist===1?'curr':''}">${state.warmupChecklist>1?'✓':'→'} 2. Click Orange PORTABLE GRAND</div>
+              <div class="check-item ${state.warmupChecklist>=2?'curr':''}">→ 3. Play C4–D4–E4–F4–G4 (R1–R5)</div>
+            </div>
+            <div class="card">
+              ${speedHtml}
+              <button id="btn-demo-run" class="btn active-amber full">▶ Demo Finger Movement</button>
+            </div>`;
+          document.getElementById('demo-speed-sel').onchange = e => { state.demoSpeed = parseFloat(e.target.value); };
+          document.getElementById('btn-demo-run').onclick = () => {
+            const seq = state.warmupSeq.map((m, i) => ({ midi: m, hand: 'rh', finger: state.warmupFingers[i] }));
+            toggleDemoMovement(seq);
+          };
+        } else if (state.mode === 'sargam') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="mono" style="font-size:10px;color:#00D2FF;font-weight:700;">INDIAN SARGAM &amp; ALANKARS</div>
+              <select id="alankar-sel">
+                ${ALANKARS.map((a, i) => `<option value="${i}" ${i===state.alankarIdx?'selected':''}>${a.name}</option>`).join('')}
+              </select>
+              <div style="font-size:10px;color:#D1D5DB;line-height:1.4;">
+                <b style="color:#FFB37B;">Golden Rule:</b> Keep <b>R1 Thumb</b> on white keys &amp; <b>R2–R4</b> on black keys. Watch the 3D arc arrows for Thumb-Under &amp; Cross-Over!
+              </div>
+            </div>
+            <div class="card">
+              ${speedHtml}
+              <button id="btn-demo-run" class="btn active-cyan full">▶ Demo Finger Movement</button>
+            </div>`;
+          document.getElementById('alankar-sel').onchange = e => {
+            state.alankarIdx = parseInt(e.target.value);
+            state.alankarStep = 0;
+            updateSargamGuidance();
+          };
+          document.getElementById('demo-speed-sel').onchange = e => { state.demoSpeed = parseFloat(e.target.value); };
+          document.getElementById('btn-demo-run').onclick = () => {
+            const al = ALANKARS[state.alankarIdx];
+            const fArr = state.saRoot === 61 ? al.fingersCs : al.fingersC;
+            const seq = al.steps.map((st, i) => ({ midi: state.saRoot + st, hand: 'rh', finger: fArr[i] }));
+            toggleDemoMovement(seq);
+          };
+        } else if (state.mode === 'ear') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="mono" style="font-size:10px;color:#10B981;font-weight:700;">HIGH / LOW EAR HUNT</div>
+              <div style="font-size:11px;color:#D1D5DB;line-height:1.4;">
+                Use your relative ear! Hear C4, then a hidden note. If the voice goes <b>higher</b>, move <b>right</b>; if <b>lower</b>, move <b>left</b>.
+              </div>
+              <div class="row">
+                <span class="mono" style="color:#9CA3AF;">Score:</span>
+                <span class="badge cyan mono">${state.earScore} Found</span>
+              </div>
+              <button id="btn-ear-play" class="btn active-amber full">🔊 Play Reference + Hidden Note</button>
+              <button id="btn-ear-new" class="btn full">↻ New Hidden Note</button>
+            </div>`;
+          document.getElementById('btn-ear-play').onclick = playEarPair;
+          document.getElementById('btn-ear-new').onclick = () => { newEarChallenge(); playEarPair(); };
+        } else if (state.mode === 'songs') {
+          box.innerHTML = `
+            <div class="card">
+              <div class="mono" style="font-size:10px;color:#FF6A00;font-weight:700;">INDIAN SONGS (FALLING 3D NOTES)</div>
+              <select id="song-sel">
+                ${SONGS.map((s, i) => `<option value="${i}" ${i===state.songIdx?'selected':''}>${s.name}</option>`).join('')}
+              </select>
+              <div class="row">
+                <button id="btn-song-play" class="btn active-amber" style="flex:1;">${state.songPlaying ? '⏸ Pause' : '▶ Play Song'}</button>
+                <button id="btn-song-reset" class="btn">↺ Reset</button>
+              </div>
+              <button id="btn-wait-toggle" class="btn ${state.waitMode?'active-cyan':''} full">Wait Mode: ${state.waitMode?'ON (Waits for you)':'OFF (Auto-Play)'}</button>
+            </div>`;
+          document.getElementById('song-sel').onchange = e => {
+            state.songIdx = parseInt(e.target.value);
+            state.songPlaying = false;
+            rebuildSongNotes();
+            renderModeSidebar();
+          };
+          document.getElementById('btn-song-play').onclick = () => {
+            ensureAudio();
+            state.songPlaying = !state.songPlaying;
+            renderModeSidebar();
+          };
+          document.getElementById('btn-song-reset').onclick = () => {
+            state.songPlaying = false;
+            rebuildSongNotes();
+            renderModeSidebar();
+          };
+          document.getElementById('btn-wait-toggle').onclick = () => {
+            state.waitMode = !state.waitMode;
+            renderModeSidebar();
+          };
+        }
+      }
+
+      function switchMode(mode) {
+        stopDemo();
+        state.mode = mode;
+        state.songPlaying = false;
+        fallingMeshes.forEach(m => fallingGroup.remove(m));
+        fallingMeshes.clear();
+        highlightPanelButton(null);
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active-amber', b.dataset.mode === mode));
+        updateLCD();
+        renderModeSidebar();
+
+        if (mode === 'warmup') {
+          if (state.warmupChecklist === 0) highlightPanelButton('STANDBY');
+          else if (state.warmupChecklist === 1) highlightPanelButton('PORTABLE_GRAND');
+          updateWarmupGuidance();
+        } else if (mode === 'sargam') {
+          updateSargamGuidance();
+        } else if (mode === 'ear') {
+          newEarChallenge();
+        } else if (mode === 'songs') {
+          rebuildSongNotes();
+          updateFingerCoaching([{ midi: 60, hand: 'rh', finger: 1 }], null, 'SONG READY', 'Press ▶ Play Song to start falling 3D notes with Left-Hand Chords & Right-Hand Melody.');
+        }
+      }
+
+      /***********************************************************************
+       * 7. HARDWARE INPUTS: LAPTOP KEYBOARD, WEB MIDI & MIC LISTEN
+       ***********************************************************************/
+      const KB_MAP = {
+        'a':60,'w':61,'s':62,'e':63,'d':64,'f':65,'t':66,'g':67,'y':68,'h':69,'u':70,'j':71,'k':72,'o':73,'l':74,'p':75,';':76,
+        'z':48,'x':50,'c':52,'v':53,'b':55,'n':57,'m':59
+      };
+      window.addEventListener('keydown', e => {
+        if (!state.kbEnabled || e.repeat) return;
+        const m = KB_MAP[e.key.toLowerCase()];
+        if (m !== undefined) triggerKeyDown(m, 'user');
+      });
+      window.addEventListener('keyup', e => {
+        const m = KB_MAP[e.key.toLowerCase()];
+        if (m !== undefined) triggerKeyUp(m);
+      });
+
+      document.getElementById('btn-midi').onclick = async () => {
+        if (!navigator.requestMIDIAccess) {
+          showToast('Web MIDI not supported in this browser (use Chrome/Edge/Brave).');
+          return;
+        }
+        try {
+          const access = await navigator.requestMIDIAccess();
+          let count = 0;
+          access.inputs.forEach(inp => {
+            count++;
+            inp.onmidimessage = msg => {
+              const [cmd, note, vel] = msg.data;
+              if ((cmd & 0xf0) === 0x90 && vel > 0) triggerKeyDown(note, 'user');
+              else if ((cmd & 0xf0) === 0x80 || ((cmd & 0xf0) === 0x90 && vel === 0)) triggerKeyUp(note);
+            };
+          });
+          document.getElementById('midi-dot').classList.toggle('on', count > 0);
+          showToast(count > 0 ? `Connected to ${count} MIDI device(s)! Play your PSR-E213.` : 'No USB-MIDI cable detected yet.');
+        } catch (err) {
+          showToast('MIDI access denied or blocked in iframe.');
+        }
+      };
+
+      let micStream = null, micAnalyser = null, micBuf = null, micLastMidi = null;
+      document.getElementById('btn-mic').onclick = async () => {
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null; micAnalyser = null;
+          document.getElementById('mic-dot').classList.remove('on');
+          showToast('Microphone listening stopped.');
+          return;
+        }
+        try {
+          ensureAudio();
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const src = audioCtx.createMediaStreamSource(micStream);
+          micAnalyser = audioCtx.createAnalyser();
+          micAnalyser.fftSize = 2048;
+          micBuf = new Float32Array(micAnalyser.fftSize);
+          src.connect(micAnalyser);
+          document.getElementById('mic-dot').classList.add('on');
+          showToast('Mic Listen ON — play your real Yamaha PSR-E213 speakers!');
+        } catch (err) {
+          showToast('Microphone permission denied.');
+        }
+      };
+
+      function detectMicPitch() {
+        if (!micAnalyser || !audioCtx) return;
+        micAnalyser.getFloatTimeDomainData(micBuf);
+        let rms = 0;
+        for (let i = 0; i < micBuf.length; i++) rms += micBuf[i] * micBuf[i];
+        rms = Math.sqrt(rms / micBuf.length);
+        if (rms < 0.025) {
+          if (micLastMidi !== null) { triggerKeyUp(micLastMidi); micLastMidi = null; }
+          return;
+        }
+        const sr = audioCtx.sampleRate;
+        let bestOff = -1, bestCorr = 0;
+        for (let off = 40; off < 600; off++) {
+          let corr = 0;
+          for (let i = 0; i < 600; i++) corr += micBuf[i] * micBuf[i + off];
+          if (corr > bestCorr) { bestCorr = corr; bestOff = off; }
+        }
+        if (bestOff > 0) {
+          const freq = sr / bestOff;
+          const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+          if (midi >= START_MIDI && midi <= END_MIDI && midi !== micLastMidi) {
+            if (micLastMidi !== null) triggerKeyUp(micLastMidi);
+            micLastMidi = midi;
+            triggerKeyDown(midi, 'user');
+          }
+        }
+      }
+
+      /***********************************************************************
+       * 8. TOP BAR, DRAWERS & GUIDED TOUR WIRING
+       ***********************************************************************/
+      document.querySelectorAll('.cam-btn').forEach(b => { b.onclick = () => setCameraPreset(b.dataset.cam); });
+      document.querySelectorAll('.mode-btn').forEach(b => { b.onclick = () => switchMode(b.dataset.mode); });
+
+      document.getElementById('btn-hands').onclick = e => {
+        const order = ['on', 'tips', 'off'];
+        state.handsMode = order[(order.indexOf(state.handsMode) + 1) % order.length];
+        e.target.textContent = '3D Hands: ' + (state.handsMode === 'on' ? 'ON' : state.handsMode === 'tips' ? 'Tips Only' : 'OFF');
+        e.target.classList.toggle('active-amber', state.handsMode !== 'off');
+        applyHandsVisibility();
+      };
+
+      document.getElementById('btn-labels').onclick = e => {
+        const order = ['both', 'sargam', 'western'];
+        state.labelMode = order[(order.indexOf(state.labelMode) + 1) % order.length];
+        e.target.textContent = 'Labels: ' + (state.labelMode === 'both' ? 'Both' : state.labelMode === 'sargam' ? 'Sargam' : 'Western');
+        refreshAllKeyLabels();
+      };
+
+      document.getElementById('btn-sa').onclick = e => {
+        state.saRoot = (state.saRoot === 61) ? 60 : 61;
+        e.target.textContent = state.saRoot === 61 ? 'Sa: Kali 1 (C#)' : 'Sa: Safed 1 (C)';
+        refreshAllKeyLabels();
+        updateLCD();
+        if (state.mode === 'sargam') updateSargamGuidance();
+        showToast('Indian Sa set to ' + (state.saRoot === 61 ? 'Kali 1 (C#)' : 'Safed 1 (C)'));
+      };
+
+      document.getElementById('btn-kb').onclick = e => {
+        state.kbEnabled = !state.kbEnabled;
+        e.target.textContent = 'Keys: ' + (state.kbEnabled ? 'ON' : 'OFF');
+        e.target.classList.toggle('active-light', state.kbEnabled);
+      };
+
+      document.getElementById('voice-sel').onchange = e => {
+        state.voice = e.target.value;
+        updateLCD();
+      };
+
+      document.getElementById('btn-demo-mech').onclick = () => {
+        handlePanelButtonClick(state.inspectedBtn);
+        [60, 64, 67].forEach((m, i) => {
+          setTimeout(() => { triggerKeyDown(m, 'demo'); setTimeout(() => triggerKeyUp(m), 380); }, i * 110);
+        });
+      };
+
+      const leftSb = document.getElementById('left-sidebar');
+      const rightSb = document.getElementById('right-sidebar');
+      const togL = document.getElementById('toggle-left');
+      const togR = document.getElementById('toggle-right');
+
+      document.getElementById('close-left').onclick = () => { leftSb.classList.add('collapsed'); togL.style.display = 'inline-flex'; };
+      togL.onclick = () => { leftSb.classList.remove('collapsed'); togL.style.display = 'none'; };
+      document.getElementById('close-right').onclick = () => { rightSb.classList.add('collapsed'); togR.style.display = 'inline-flex'; };
+      togR.onclick = () => { rightSb.classList.remove('collapsed'); togR.style.display = 'none'; };
+
+      if (window.innerWidth < 860) {
+        leftSb.classList.add('collapsed'); togL.style.display = 'inline-flex';
+        rightSb.classList.add('collapsed'); togR.style.display = 'inline-flex';
+      }
+
+      const tourBar = document.getElementById('tour-bar');
+      function showTourStep(idx) {
+        state.tourIdx = idx;
+        if (idx < 0 || idx >= TOUR_STEPS.length) {
+          tourBar.classList.remove('show');
+          highlightPanelButton(null);
+          return;
+        }
+        const s = TOUR_STEPS[idx];
+        document.getElementById('tour-badge').textContent = `STEP ${idx + 1} / ${TOUR_STEPS.length}`;
+        document.getElementById('tour-title').textContent = s.title;
+        document.getElementById('tour-desc').textContent = s.desc;
+        tourBar.classList.add('show');
+        setCameraPreset(s.cam);
+        inspectButton(s.btn);
+      }
+      document.getElementById('btn-tour').onclick = () => showTourStep(0);
+      document.getElementById('tour-exit').onclick = () => showTourStep(-1);
+      document.getElementById('tour-prev').onclick = () => showTourStep(Math.max(0, state.tourIdx - 1));
+      document.getElementById('tour-next').onclick = () => showTourStep(state.tourIdx + 1 >= TOUR_STEPS.length ? -1 : state.tourIdx + 1);
+      document.getElementById('tour-demo').onclick = () => {
+        if (state.tourIdx >= 0) handlePanelButtonClick(TOUR_STEPS[state.tourIdx].btn);
+      };
+
+      /***********************************************************************
+       * 9. MAIN ANIMATION LOOP
+       ***********************************************************************/
+      let lastTime = performance.now();
+      let metroAccum = 0, metroBeat = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const tSec = now * 0.001;
+
+        if (state.metronomeOn && state.powerOn) {
+          metroAccum += dt;
+          const beatDur = 60 / state.tempo;
+          if (metroAccum >= beatDur) {
+            metroAccum -= beatDur;
+            playClickSound(metroBeat % 4 === 0);
+            metroBeat++;
+          }
+        }
+        if (micAnalyser) detectMicPitch();
+
+        // Smooth Camera Orbit Lerping
+        camCtrl.theta += (camCtrl.desiredTheta - camCtrl.theta) * 0.1;
+        camCtrl.phi += (camCtrl.desiredPhi - camCtrl.phi) * 0.1;
+        camCtrl.radius += (camCtrl.desiredRadius - camCtrl.radius) * 0.1;
+        camCtrl.target.x += (camCtrl.desiredTarget.x - camCtrl.target.x) * 0.1;
+        camCtrl.target.y += (camCtrl.desiredTarget.y - camCtrl.target.y) * 0.1;
+        camCtrl.target.z += (camCtrl.desiredTarget.z - camCtrl.target.z) * 0.1;
+
+        camera.position.set(
+          camCtrl.target.x + camCtrl.radius * Math.sin(camCtrl.phi) * Math.sin(camCtrl.theta),
+          camCtrl.target.y + camCtrl.radius * Math.cos(camCtrl.phi),
+          camCtrl.target.z + camCtrl.radius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta)
+        );
+        camera.lookAt(camCtrl.target.x, camCtrl.target.y, camCtrl.target.z);
+
+        keyMap.forEach(k => {
+          k.rot += (k.targetRot - k.rot) * 0.3;
+          k.pivot.rotation.x = k.rot;
+        });
+
+        if (hand3D) {
+          ['rh', 'lh'].forEach(side => {
+            const h = hand3D[side];
+            if (!h.root.visible) return;
+            h.root.position.x += (h.targetX - h.root.position.x) * 0.14;
+            h.root.position.z += (h.targetZ - h.root.position.z) * 0.14;
+            Object.values(h.fingers).forEach(fn => {
+              fn.curl += (fn.targetCurl - fn.curl) * 0.22;
+              fn.pivot.rotation.x = -fn.curl;
+              fn.tipMat.emissiveIntensity = fn.active ? 0.85 + Math.sin(tSec * 6) * 0.22 : 0.30;
+            });
+          });
+        }
+
+        const pulse = 0.88 + Math.sin(tSec * 5) * 0.14;
+        activeGlowPillars.forEach(g => {
+          g.halo.scale.set(pulse, pulse, 1);
+          g.pillar.material.opacity = 0.20 + Math.sin(tSec * 5) * 0.08;
+        });
+        if (btnGlowRing && btnGlowRing.visible) btnGlowRing.scale.set(pulse, pulse, 1);
+
+        // Mode 4 Falling Notes Sequencer
+        if (state.mode === 'songs' && state.songPlaying) {
+          const pausedForWait = state.waitMode && state.waitingNotes.size > 0;
+          if (!pausedForWait) state.songTime += dt;
+
+          const SPEED_Y = 3.2;
+          let allDone = true;
+          activeSongEvents.forEach(ev => {
+            const mesh = fallingMeshes.get(ev.id);
+            if (!mesh) return;
+            const y = (ev.t - state.songTime) * SPEED_Y + mesh.userData.barH / 2 + 0.35;
+            mesh.position.y = y;
+            mesh.visible = (y > -0.5 && y < 16);
+            if (!ev.played) allDone = false;
+
+            if (!ev.played && state.songTime >= ev.t) {
+              if (state.waitMode) {
+                if (!ev.hit) {
+                  state.waitingNotes.add(ev.m);
+                  const wList = Array.from(state.waitingNotes).map(m => {
+                    const found = activeSongEvents.find(x => x.m === m && !x.hit) || ev;
+                    return { midi: m, hand: found.h, finger: found.f || (found.h === 'lh' ? 5 : 1) };
+                  });
+                  setTargetKeyGlows(wList);
+                  updateFingerCoaching(wList, null, 'SONG WAIT', `Play ${midiToName(ev.m)} (${ev.l || ''}) with ${ev.h==='lh'?'L':'R'}${ev.f||1}`);
+                } else {
+                  ev.played = true;
+                }
+              } else {
+                ev.played = true;
+                const fObj = [{ midi: ev.m, hand: ev.h, finger: ev.f || (ev.h === 'lh' ? 5 : 1) }];
+                setTargetKeyGlows(fObj);
+                updateFingerCoaching(fObj, null, 'AUTO PLAY', `${ev.h==='lh'?'Left Hand Chord':'Right Hand'}: ${midiToName(ev.m)} (${ev.l || ''})`);
+                triggerKeyDown(ev.m, 'demo');
+                setTimeout(() => triggerKeyUp(ev.m), Math.max(180, ev.d * 650));
+              }
+            }
+          });
+          if (allDone && activeSongEvents.length > 0 && state.songTime > activeSongEvents[activeSongEvents.length - 1].t + 1.5) {
+            state.songPlaying = false;
+            rebuildSongNotes();
+            renderModeSidebar();
+            showToast('Song complete! Great job!');
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      setCameraPreset('play');
+      applyHandsVisibility();
+      inspectButton('PORTABLE_GRAND');
+      switchMode('warmup');
+      requestAnimationFrame(animate);
+    }
+
+    window.__initStudio = initStudio;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initStudio);
+    } else {
+      initStudio();
+    }
+  })();
+  </script>
+</body>
+</html>

@@ -5,6 +5,7 @@ An interactive, browser-based **3D piano learning studio** built specifically fo
 ![Three.js](https://img.shields.io/badge/3D-Three.js-black?style=flat-square)
 ![Web MIDI](https://img.shields.io/badge/Input-Web_MIDI_API-orange?style=flat-square)
 ![Web Audio](https://img.shields.io/badge/Audio-Web_Audio_API-amber?style=flat-square)
+![AI Studio](https://img.shields.io/badge/AI-Google_AI_Studio-blue?style=flat-square)
 
 ---
 
