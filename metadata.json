@@ -1,5 +1,6 @@
 {
   "name": "PSR-E213 3D Indian Piano Studio",
   "description": "Interactive 3D Yamaha PSR-E213 (61-key) piano learning studio for Indian Sargam, Alankars, ear training, and 3D finger placement coaching with Web MIDI and microphone pitch detection.",
-  "requestFramePermissions": ["microphone"]
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

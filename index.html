@@ -20,7 +20,7 @@
       --muted: #8E8E93;
       --subtle: #555558;
       --rail-w: 52px;
-      --drawer-w: 316px;
+      --drawer-w: 356px;
       --radius: 4px;
     }
 
@@ -102,14 +102,15 @@
     .drawer-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
 
     .drawer-tabs {
-      display: grid; grid-template-columns: repeat(6, 1fr);
+      display: grid; grid-template-columns: repeat(3, 1fr);
       border-bottom: 1px solid var(--border); background: #050505;
     }
     .dtab {
-      padding: 8px 2px; background: transparent; border: none;
+      padding: 10px 4px; background: transparent; border: none;
       border-bottom: 2px solid transparent; color: var(--muted);
-      font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em;
+      font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
       cursor: pointer; font-family: inherit; transition: color 0.14s, border-color 0.14s;
+      white-space: nowrap;
     }
     .dtab:hover { color: #FFFFFF; }
     .dtab.active { color: #FFFFFF; border-bottom-color: #FFFFFF; background: #0C0C0C; }
@@ -117,6 +118,10 @@
     .drawer-body {
       flex: 1; overflow-y: auto; padding: 14px;
       display: flex; flex-direction: column; gap: 12px;
+      min-height: 0;
+    }
+    .drawer-body.ai-full {
+      padding: 0; overflow: hidden; gap: 0;
     }
 
     /* Monochrome Cards, Controls & Buttons */
@@ -265,12 +270,243 @@
     ::-webkit-scrollbar-track { background: #000000; }
     ::-webkit-scrollbar-thumb { background: #2E2E2E; border-radius: 2px; }
 
+    /* Strict Zero-Hands Rule Backup during Song Learning Mode */
+    body.song-mode-strict #finger-hud { display: none !important; }
+
+    /* Claude/ChatGPT-Style Minimal Monochrome AI Chat */
+    .ai-shell {
+      display: flex; flex-direction: column; height: 100%; min-height: 0;
+      background: #000000;
+    }
+    .ai-thread {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 18px 14px 10px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .ai-welcome {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 24px 18px;
+    }
+    .ai-greeting {
+      font-size: 32px; font-weight: 700; letter-spacing: -0.03em;
+      color: #FFFFFF; margin: 0 0 12px; line-height: 1.1;
+    }
+    .ai-tip-btn {
+      background: none; border: none; padding: 4px 8px;
+      color: #8E8E93; font-size: 12px; line-height: 1.55;
+      max-width: 268px; cursor: pointer; font-family: inherit;
+      transition: color 0.16s;
+    }
+    .ai-tip-btn:hover { color: #D4D4D8; }
+    .ai-msg {
+      font-size: 12px; line-height: 1.55; word-break: break-word;
+      user-select: text;
+    }
+    .ai-msg.user {
+      background: #1A1A1A; color: #FFFFFF; border: 1px solid #2A2A2A;
+      border-radius: 14px; padding: 8px 12px;
+      align-self: flex-end; max-width: 88%;
+    }
+    .ai-msg.assistant {
+      background: transparent; color: #E5E5E5;
+      border: none; padding: 2px 2px;
+      align-self: flex-start; width: 100%;
+    }
+    .ai-msg code {
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+      padding: 1px 4px; border-radius: 3px; background: #141414; color: #FFFFFF;
+      border: 1px solid #2A2A2A;
+    }
+    .ai-inline-status {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      color: #A1A1AA; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .ai-inline-err {
+      font-size: 10.5px; color: #FFFFFF; background: #121212;
+      border: 1px solid #3A3A3A; border-radius: 10px;
+      padding: 7px 10px; margin: 0 12px 6px; line-height: 1.4;
+    }
+    .ai-composer-wrap {
+      padding: 6px 12px 12px; background: #000000; flex-shrink: 0;
+    }
+    .ai-pill {
+      display: flex; flex-direction: column; gap: 5px;
+      border-radius: 24px; background: #0C0C0C;
+      border: 1px solid #262626; padding: 6px 6px 6px 8px;
+      transition: border-color 0.15s;
+    }
+    .ai-pill:focus-within { border-color: #FFFFFF; }
+    .ai-pill-atts {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      padding: 2px 6px 0;
+    }
+    .ai-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 12px; border: 1px solid #333333;
+      background: #161616; color: #FFFFFF; font-size: 9.5px;
+      font-family: 'JetBrains Mono', monospace; max-width: 100%;
+    }
+    .ai-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+    .ai-chip button {
+      background: none; border: none; color: #8E8E93; cursor: pointer;
+      padding: 0; font-size: 10px; line-height: 1; flex-shrink: 0;
+    }
+    .ai-chip button:hover { color: #FFFFFF; }
+    .ai-pill-row {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .ai-pill-input {
+      flex: 1; min-width: 0; background: transparent; border: none;
+      color: #FFFFFF; font-size: 12px; font-family: inherit;
+      padding: 5px 4px; outline: none;
+    }
+    .ai-pill-input::placeholder { color: #6E6E73; }
+    .ai-pill-icon {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: transparent; border: none; color: #A1A1AA;
+      cursor: pointer; transition: background 0.14s, color 0.14s;
+    }
+    .ai-pill-icon:hover { background: #1A1A1A; color: #FFFFFF; }
+    .ai-pill-icon.recording { background: #1F1F1F; color: #FFFFFF; }
+    .ai-pill-icon svg, .ai-pill-send svg {
+      width: 16px; height: 16px; fill: none; stroke: currentColor;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .ai-pill-send {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #FFFFFF; color: #000000; border: none;
+      cursor: pointer; transition: opacity 0.14s, transform 0.1s;
+    }
+    .ai-pill-send:hover { opacity: 0.88; }
+    .ai-pill-send:active { transform: scale(0.95); }
+    .ai-pill-send:disabled { opacity: 0.35; cursor: not-allowed; }
+    .rec-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #FFFFFF; animation: monoPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes monoPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .ai-sheet-link {
+      margin-top: 6px; padding: 5px 10px; border-radius: 14px;
+      background: #FFFFFF; color: #000000; border: none;
+      font-size: 10.5px; font-weight: 600; cursor: pointer;
+      font-family: inherit;
+    }
+    .learn-strip {
+      margin-top: auto; border-top: 1px solid #1E1E1E; padding-top: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .learn-strip-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .learn-strip-lbl {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #8E8E93; min-width: 58px;
+    }
+    .piano-search {
+      width: 100%; padding: 6px 8px; border-radius: var(--radius);
+      background: #000000; border: 1px solid #2A2A2A; color: #FFFFFF;
+      font-size: 11px; font-family: inherit; outline: none;
+    }
+    .piano-search:focus { border-color: #FFFFFF; }
+
+    /* Monochrome Full Music & Key Combination Sheet Viewer */
+    #song-sheet-panel {
+      position: fixed; left: calc(var(--rail-w) + 12px); right: 12px; bottom: 10px;
+      z-index: 28; max-height: 37vh;
+      background: rgba(0, 0, 0, 0.96); border: 1px solid #2A2A2A;
+      border-radius: var(--radius); display: none; flex-direction: column;
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.85);
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.2s ease;
+    }
+    #song-sheet-panel.open { display: flex; }
+    #song-sheet-panel.expanded { max-height: 70vh; }
+    #song-sheet-panel.collapsed { max-height: 46px; }
+    body.drawer-open #song-sheet-panel { left: calc(var(--rail-w) + var(--drawer-w) + 12px); }
+
+    .ss-head {
+      padding: 8px 12px; border-bottom: 1px solid #222222;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; flex-shrink: 0;
+    }
+    .ss-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .ss-title { font-size: 12px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.02em; }
+    .ss-meta { font-size: 9.5px; color: #A1A1AA; font-family: 'JetBrains Mono', monospace; }
+    .ss-controls {
+      padding: 6px 12px; border-bottom: 1px solid #1C1C1C; background: #070707;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; flex-shrink: 0;
+    }
+    .ss-chords {
+      padding: 7px 12px; border-bottom: 1px solid #1C1C1C; background: #050505;
+      display: flex; align-items: center; gap: 6px; overflow-x: auto; flex-shrink: 0;
+    }
+    .ss-chord-btn {
+      flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+      padding: 5px 8px; border-radius: 3px; border: 1px solid #2A2A2A;
+      background: #0D0D0D; color: #FFFFFF; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .ss-chord-btn:hover { background: #FFFFFF; color: #000000; border-color: #FFFFFF; }
+    .ss-chord-name { font-size: 10px; font-weight: 700; }
+    .ss-chord-keys { font-size: 8.5px; opacity: 0.78; }
+    .ss-scroll {
+      flex: 1; overflow-y: auto; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 12px;
+      user-select: text;
+    }
+    .ss-section { display: flex; flex-direction: column; gap: 5px; }
+    .ss-sec-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 4px; border-bottom: 1px solid #222222;
+    }
+    .ss-sec-title {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #FFFFFF; font-family: 'JetBrains Mono', monospace;
+    }
+    .ss-bar-table { display: flex; flex-direction: column; gap: 4px; }
+    .ss-bar-row {
+      display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(140px, 1.5fr) minmax(120px, 1.2fr) minmax(150px, 1.4fr);
+      gap: 8px; align-items: center; text-align: left; width: 100%;
+      padding: 7px 9px; border-radius: 3px; border: 1px solid #1E1E1E;
+      background: #090909; color: #E5E5E5; cursor: pointer; font-family: inherit;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .ss-bar-row:hover { border-color: #555555; background: #141414; }
+    .ss-bar-row.active {
+      background: #FFFFFF; color: #000000; border-color: #FFFFFF;
+    }
+    .ss-bar-cue { font-size: 10.5px; font-weight: 600; line-height: 1.3; }
+    .ss-bar-tip { font-size: 9px; opacity: 0.7; margin-top: 2px; line-height: 1.25; }
+    .ss-bar-notes { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; line-height: 1.35; }
+    .ss-bar-sargam { font-family: 'JetBrains Mono', monospace; font-size: 10px; opacity: 0.88; line-height: 1.35; }
+    .ss-bar-chord {
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      padding: 3px 6px; border-radius: 2px; border: 1px solid #333333; background: #121212;
+      color: #FFFFFF; display: inline-block; line-height: 1.3;
+    }
+    .ss-bar-row.active .ss-bar-chord { background: #000000; color: #FFFFFF; border-color: #000000; }
+    .ss-col-labels {
+      display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(140px, 1.5fr) minmax(120px, 1.2fr) minmax(150px, 1.4fr);
+      gap: 8px; padding: 0 9px; font-size: 8.5px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: #71717A;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
     @media (max-width: 780px) {
-      :root { --rail-w: 46px; --drawer-w: min(296px, calc(100vw - 46px)); }
+      :root { --rail-w: 46px; --drawer-w: min(312px, calc(100vw - 46px)); }
       #top-strip .hide-sm { display: none; }
       #finger-hud { padding: 6px 8px; gap: 6px; }
       .hand-box svg { width: 78px; height: 46px; }
       #cue-text { font-size: 11px; }
+      #song-sheet-panel { left: calc(var(--rail-w) + 6px); right: 6px; }
+      body.drawer-open #song-sheet-panel { left: calc(var(--rail-w) + 6px); }
+      .ss-bar-row, .ss-col-labels { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -290,28 +526,16 @@
 
     <div class="rail-sep"></div>
 
-    <button class="rail-btn rail-tab" data-tab="modes" data-tip="Learning Modes">
+    <button class="rail-btn rail-tab active" data-tab="ai" data-tip="AI Coach" aria-label="AI">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
+    </button>
+
+    <button class="rail-btn rail-tab" data-tab="learn" data-tip="Learn &amp; Songs" aria-label="Learn">
       <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
     </button>
 
-    <button class="rail-btn rail-tab" data-tab="buttons" data-tip="All Buttons & Inspector">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-    </button>
-
-    <button class="rail-btn rail-tab" data-tab="view" data-tip="Camera, Hands & Scale">
-      <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-    </button>
-
-    <button class="rail-btn rail-tab" data-tab="inputs" data-tip="MIDI, Mic & Keyboard">
-      <svg viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></svg>
-    </button>
-
-    <button class="rail-btn rail-tab" data-tab="tour" data-tip="7-Step Guided Tour">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-    </button>
-
-    <button class="rail-btn rail-tab" data-tab="studio" data-tip="Studio Audio, Voices & Ragas">
-      <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    <button class="rail-btn rail-tab" data-tab="piano" data-tip="Piano Hardware &amp; I/O" aria-label="Piano">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="5" x2="6" y2="14"/><line x1="10" y1="5" x2="10" y2="14"/><line x1="14" y1="5" x2="14" y2="14"/><line x1="18" y1="5" x2="18" y2="14"/><line x1="2" y1="14" x2="22" y2="14"/></svg>
     </button>
 
     <div class="rail-spacer"></div>
@@ -337,12 +561,9 @@
     </div>
 
     <div class="drawer-tabs">
-      <button class="dtab active" data-tab="modes">Modes</button>
-      <button class="dtab" data-tab="buttons">Buttons</button>
-      <button class="dtab" data-tab="view">View</button>
-      <button class="dtab" data-tab="inputs">I/O</button>
-      <button class="dtab" data-tab="tour">Tour</button>
-      <button class="dtab" data-tab="studio">Studio</button>
+      <button class="dtab active" data-tab="ai">AI</button>
+      <button class="dtab" data-tab="learn">Learn</button>
+      <button class="dtab" data-tab="piano">Piano</button>
     </div>
 
     <div id="drawer-body" class="drawer-body"></div>
@@ -357,7 +578,7 @@
       <span class="strip-divider hide-sm"></span>
       <span id="strip-sa" class="mono hide-sm" style="color:#999999;">Kali 1 (C#)</span>
     </div>
-    <button id="quick-cam-btn" class="btn sm" style="background:#000000;">Panel Close-Up</button>
+    <button id="quick-cam-btn" class="btn sm mono" style="background:#000000;" title="Press C to cycle camera angle">Play View [C]</button>
   </header>
 
   <!-- MONOCHROME BOTTOM DUAL-HAND SVG FINGER HUD & TOUR BAR -->
@@ -430,6 +651,8 @@
     </section>
   </div>
 
+  <section id="song-sheet-panel" aria-label="Full Song Sheet and Key Combinations"></section>
+
   <div id="toast" class="mono"></div>
 
   <script>
@@ -462,7 +685,7 @@
       }
 
       const KB_MAP = {
-        KeyZ: 48, KeyS: 49, KeyX: 50, KeyD: 51, KeyC: 52, KeyV: 53, KeyG: 54,
+        KeyZ: 48, KeyS: 49, KeyX: 50, KeyD: 51, KeyV: 53, KeyG: 54,
         KeyB: 55, KeyH: 56, KeyN: 57, KeyJ: 58, KeyM: 59,
         KeyQ: 60, Digit2: 61, KeyW: 62, Digit3: 63, KeyE: 64, KeyR: 65, Digit5: 66,
         KeyT: 67, Digit6: 68, KeyY: 69, Digit7: 70, KeyU: 71, KeyI: 72, Digit9: 73,
@@ -493,7 +716,8 @@
         inspectedId: 'portable_grand',
 
         drawerOpen: false,
-        drawerTab: 'modes',
+        drawerTab: 'ai',
+        pianoFilter: '',
         hudVisible: true,
         activeCam: 'play',
         midiConnected: false,
@@ -518,8 +742,52 @@
         songCursor: 0,
 
         tourActive: false,
-        tourStep: 0
+        tourStep: 0,
+
+        activeSongSheet: null,
+        songSheetIsAI: false,
+        songSheetOpen: false,
+        songSheetExpanded: false,
+        songSheetCollapsed: false,
+        songSheetSectionIdx: 0,
+        songSheetBarIdx: 0,
+        songSheetNoteIdx: 0,
+        songSheetLoopSection: false,
+        songSheetSyncInput: true,
+        songSheetTempoScale: 0.85,
+        songSheetPreviewPlaying: false,
+
+        aiMessages: [],
+        aiTipIdx: Math.floor(Math.random() * 6),
+        aiDraft: '',
+        aiAttachments: [],
+        aiLoading: false,
+        aiError: '',
+        aiConfigured: null,
+        aiRecording: false,
+        aiRecordSec: 0,
+        transcribeStage: 0,
+        transcribeError: '',
+        transcribeFileName: '',
+        transcribeHint: ''
       };
+
+      const SMART_TIPS = [
+        'Faster, cleaner fingers keep every listener hooked — master it slow first, speed follows naturally.',
+        'Hum the melody first: when your voice rises, move right; when it drops, move left.',
+        'Curved fingers act like springs — flat fingers slow down every Bollywood and Garba run.',
+        'In Garba 6/8, lock the 1-2-3, 4-5-6 groove in your left hand before speeding up.',
+        '10 focused minutes of slow Alankars builds more mastery than 1 hour of rushed playing.',
+        'Relax your wrists and shoulders — tension is the #1 enemy of musical flow.'
+      ];
+
+      const CAMERA_CYCLE = [
+        { id: 'play',  label: 'Play View' },
+        { id: 'front', label: 'Photo Front' },
+        { id: 'panel', label: 'Panel Close-Up' },
+        { id: 'top',   label: 'Top Keys' },
+        { id: 'rear',  label: 'Rear MIDI Ports' }
+      ];
 
       const WARMUP_SEQ = [
         { midi: 60, hand: 'rh', finger: 1, move: 'HOLD POSITION', tip: 'Place Right Thumb (R1) on Middle C (C4) — keep hand relaxed and curved.' },
@@ -1676,9 +1944,17 @@
           camState.dTheta = 0.14; camState.dPhi = 0.92; camState.dRadius = 9.6;
           camState.dTarget.set(-0.4, 0.55, 0.55);
         }
+        const match = CAMERA_CYCLE.find(c => c.id === name);
         const qBtn = document.getElementById('quick-cam-btn');
-        if (qBtn) qBtn.textContent = (name === 'panel') ? 'Play View' : 'Panel Close-Up';
+        if (qBtn) qBtn.textContent = `${match ? match.label : 'Play View'} [C]`;
         renderDrawer();
+      }
+
+      function cycleCameraAngle() {
+        const curIdx = CAMERA_CYCLE.findIndex(c => c.id === state.activeCam);
+        const next = CAMERA_CYCLE[(curIdx + 1) % CAMERA_CYCLE.length];
+        setCameraPreset(next.id);
+        showToast(`Camera: ${next.label} [C]`);
       }
 
       function updateLCD() {
@@ -2437,8 +2713,16 @@
       // Laptop Keyboard Playing
       const heldKeys = new Set();
       window.addEventListener('keydown', (e) => {
-        if (!state.kbEnabled || e.repeat) return;
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        if (e.repeat) return;
+        const tgt = e.target;
+        const isTyping = tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT' || tgt.isContentEditable);
+        if (isTyping) return;
+        if (e.code === 'KeyC' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          cycleCameraAngle();
+          return;
+        }
+        if (!state.kbEnabled) return;
         const midi = KB_MAP[e.code];
         if (midi !== undefined) {
           heldKeys.add(e.code);
@@ -2520,8 +2804,8 @@
           if (spec) showToast(`${spec.label} selected`);
         }
 
-        // Open slide-out drawer directly to the Button Inspector when user clicks a button
-        openDrawer('buttons');
+        // Open slide-out drawer directly to the Piano tab when user clicks a 3D hardware button
+        openDrawer('piano');
         updateLCD();
         updateLessonVisuals();
       }
@@ -2535,8 +2819,14 @@
         if (kd) {
           kd.pressed = true;
           kd.mesh.position.y = kd.baseY - 0.09;
-          kd.mat.emissive.setHex(0xFFFFFF);
-          kd.mat.emissiveIntensity = kd.isBlack ? 0.55 : 0.35;
+          // Zero glow rule in Song Learning Mode: key depresses cleanly without lighting up
+          if (state.mode === 'songs') {
+            kd.mat.emissive.setHex(0x000000);
+            kd.mat.emissiveIntensity = 0;
+          } else {
+            kd.mat.emissive.setHex(0xFFFFFF);
+            kd.mat.emissiveIntensity = kd.isBlack ? 0.55 : 0.35;
+          }
         }
         state.activeNoteName = midiToName(midi);
         state.activeSargam = midiToSargam(midi, state.saRoot, false);
@@ -2604,22 +2894,8 @@
           renderDrawer();
           updateLessonVisuals();
         } else if (state.mode === 'songs') {
-          const song = INDIAN_SONGS[state.songIdx];
-          const ev = song.events[state.songCursor];
-          if (ev && ev.midi === midi) {
-            if (ev.lhChord) ev.lhChord.forEach(c => playTone(c, 0.45, 0.65));
-            state.songCursor++;
-            if (state.songCursor >= song.events.length) {
-              state.songCursor = 0;
-              state.songTime = 0;
-              state.songPlaying = false;
-              showToast(`Finished ${song.name}!`);
-            } else {
-              state.songTime = song.events[state.songCursor].t;
-            }
-            rebuildFallingBars();
-            updateLessonVisuals();
-            renderDrawer();
+          if (state.songSheetSyncInput) {
+            advanceSongSheetByMidi(midi);
           }
         }
       }
@@ -2675,7 +2951,11 @@
       function rebuildArc(arc) {
         if (!arcGroup) return;
         while (arcGroup.children.length) arcGroup.remove(arcGroup.children[0]);
-        if (!arc) return;
+        if (state.mode === 'songs' || !arc) {
+          arcGroup.visible = false;
+          return;
+        }
+        arcGroup.visible = true;
         const k1 = keyMap.get(arc.from);
         const k2 = keyMap.get(arc.to);
         if (!k1 || !k2) return;
@@ -2702,7 +2982,9 @@
       function rebuildFallingBars() {
         if (!fallingGroup) return;
         while (fallingGroup.children.length) fallingGroup.remove(fallingGroup.children[0]);
-        if (state.mode !== 'songs') return;
+        // STRICT RULE: Never show falling glow bars during Song Learning Mode
+        fallingGroup.visible = false;
+        return;
         const song = INDIAN_SONGS[state.songIdx];
         song.events.forEach((ev, idx) => {
           const kd = keyMap.get(ev.midi);
@@ -2755,7 +3037,59 @@
           : 'Listen by Ear';
       }
 
+      function syncSongModeStrict() {
+        const isSongs = (state.mode === 'songs');
+        document.body.classList.toggle('song-mode-strict', isSongs);
+        const hudEl = document.getElementById('finger-hud');
+        if (hudEl) {
+          hudEl.classList.toggle('hidden', isSongs || !state.hudVisible);
+        }
+        const hudBtn = document.getElementById('rail-hud');
+        if (hudBtn) {
+          hudBtn.classList.toggle('active', !isSongs && state.hudVisible);
+        }
+        if (isSongs) {
+          state.songSheetOpen = true;
+          if (keyTargetPillar) keyTargetPillar.visible = false;
+          if (keyTargetRing) keyTargetRing.visible = false;
+          if (keyNextRing) keyNextRing.visible = false;
+          if (badgeSprite) badgeSprite.visible = false;
+          if (arcGroup) {
+            while (arcGroup.children.length) arcGroup.remove(arcGroup.children[0]);
+            arcGroup.visible = false;
+          }
+          if (fallingGroup) {
+            while (fallingGroup.children.length) fallingGroup.remove(fallingGroup.children[0]);
+            fallingGroup.visible = false;
+          }
+          if (handLH) handLH.group.visible = false;
+          if (handRH) handRH.group.visible = false;
+          if (camState && state.activeCam === 'play') {
+            camState.dTarget.set(0.0, -1.65, 0.8);
+            camState.dPhi = 0.72;
+            camState.dRadius = 12.2;
+          }
+        } else {
+          state.songSheetOpen = false;
+          stopSongSheetPreview();
+          if (camState && state.activeCam === 'play') {
+            camState.dTarget.set(0.0, 0.0, 0.0);
+            camState.dPhi = 0.76;
+            camState.dRadius = 11.2;
+          }
+        }
+        renderSongSheetPanel();
+      }
+
       function updateLessonVisuals() {
+        syncSongModeStrict();
+
+        // STRICT RULE: Zero target glow, zero arcs, zero falling bars, zero 3D hands in Song Mode
+        if (state.mode === 'songs') {
+          if (btnHaloMesh) btnHaloMesh.visible = Boolean(state.tourActive);
+          return;
+        }
+
         const { curr, next, panelHint } = getCurrentTarget();
         updateFingerHUD(curr, next);
 
@@ -2863,6 +3197,7 @@
       function syncDrawerChrome() {
         const drawer = document.getElementById('slide-drawer');
         drawer.classList.toggle('open', state.drawerOpen);
+        document.body.classList.toggle('drawer-open', state.drawerOpen);
         document.getElementById('rail-slide').classList.toggle('active', state.drawerOpen);
         document.querySelectorAll('.rail-tab').forEach(b => {
           b.classList.toggle('active', state.drawerOpen && b.dataset.tab === state.drawerTab);
@@ -2870,6 +3205,718 @@
         document.querySelectorAll('.dtab').forEach(b => {
           b.classList.toggle('active', b.dataset.tab === state.drawerTab);
         });
+      }
+
+      /***********************************************************************
+       * 9B. AI PIANO MENTOR, WEB AUDIO ANALYZER & FULL SONG SHEET VIEWER
+       ***********************************************************************/
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatCoachMarkdown(raw) {
+        let safe = escapeHtml(raw);
+        safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        safe = safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        safe = safe.replace(/\n/g, '<br/>');
+        return safe;
+      }
+
+      function formatFileSize(bytes) {
+        if (!bytes) return '0 KB';
+        if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const comma = res.indexOf(',');
+            resolve(comma >= 0 ? res.slice(comma + 1) : res);
+          };
+          reader.onerror = () => reject(new Error(`Could not read file "${file.name}".`));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const CHROMA_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      async function analyzeAudioFileClient(arrayBuffer) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) throw new Error('Web Audio API is not available in this browser.');
+        const ctx = new AC();
+        try {
+          const copy = arrayBuffer.slice(0);
+          const audioBuf = await ctx.decodeAudioData(copy);
+          const sr = audioBuf.sampleRate;
+          const durationSec = audioBuf.duration;
+          const len = audioBuf.length;
+          const numCh = audioBuf.numberOfChannels;
+
+          // Downmix to mono Float32Array
+          const mono = new Float32Array(len);
+          for (let ch = 0; ch < numCh; ch++) {
+            const cd = audioBuf.getChannelData(ch);
+            for (let i = 0; i < len; i++) mono[i] += cd[i] / numCh;
+          }
+
+          // 1. RMS envelope + onset detection for BPM estimation
+          const hop = Math.max(256, Math.floor(sr * 0.025)); // 25ms hops
+          const frameCount = Math.floor(len / hop);
+          const rms = new Float32Array(frameCount);
+          let meanRms = 0;
+          for (let f = 0; f < frameCount; f++) {
+            let sum = 0;
+            const start = f * hop;
+            for (let i = 0; i < hop; i++) {
+              const s = mono[start + i];
+              sum += s * s;
+            }
+            rms[f] = Math.sqrt(sum / hop);
+            meanRms += rms[f];
+          }
+          meanRms /= Math.max(1, frameCount);
+
+          const onsetTimes = [];
+          const thresh = Math.max(0.012, meanRms * 1.15);
+          let lastOnset = -0.25;
+          for (let f = 1; f < frameCount - 1; f++) {
+            const flux = rms[f] - rms[f - 1];
+            const tSec = (f * hop) / sr;
+            if (flux > thresh * 0.35 && rms[f] > thresh && tSec - lastOnset > 0.22) {
+              onsetTimes.push(tSec);
+              lastOnset = tSec;
+            }
+          }
+
+          // Histogram of inter-onset intervals -> estimated BPM
+          const bpmBins = new Array(121).fill(0); // 60..180
+          for (let i = 0; i < onsetTimes.length; i++) {
+            for (let j = i + 1; j < Math.min(i + 5, onsetTimes.length); j++) {
+              const dt = onsetTimes[j] - onsetTimes[i];
+              if (dt < 0.25 || dt > 1.2) continue;
+              let cand = 60 / dt;
+              while (cand < 72) cand *= 2;
+              while (cand > 168) cand /= 2;
+              const bin = Math.round(cand) - 60;
+              if (bin >= 0 && bin <= 120) bpmBins[bin] += 1;
+            }
+          }
+          let bestBpm = 96;
+          let bestScore = -1;
+          for (let b = 0; b <= 120; b++) {
+            const score = bpmBins[b] + (b > 0 ? bpmBins[b - 1] * 0.5 : 0) + (b < 120 ? bpmBins[b + 1] * 0.5 : 0);
+            if (score > bestScore) { bestScore = score; bestBpm = b + 60; }
+          }
+
+          // 2. Lightweight Goertzel chroma across 12 pitch classes (C3..B5)
+          const winSize = 2048;
+          const chroma = new Float64Array(12);
+          const windowsToSample = Math.min(24, Math.max(4, Math.floor(durationSec * 0.8)));
+          const sampleNotes = [];
+
+          for (let w = 0; w < windowsToSample; w++) {
+            const start = Math.floor(((w + 0.5) / windowsToSample) * Math.max(1, len - winSize));
+            const seg = mono.subarray(start, Math.min(len, start + winSize));
+            if (seg.length < winSize) continue;
+
+            // Pitch peak sample via existing autocorrelation detectPitch
+            const freq = detectPitch(seg, sr);
+            if (freq > 100 && freq < 1100) {
+              const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+              if (midi >= 36 && midi <= 96) {
+                sampleNotes.push({ time: Number((start / sr).toFixed(2)), midi, note: midiToName(midi) });
+              }
+            }
+
+            // Goertzel energy across octaves 3, 4, 5
+            for (let pc = 0; pc < 12; pc++) {
+              let pcEnergy = 0;
+              for (let oct = 3; oct <= 5; oct++) {
+                const midi = (oct + 1) * 12 + pc;
+                const fHz = 440 * Math.pow(2, (midi - 69) / 12);
+                const k = Math.round((winSize * fHz) / sr);
+                const omega = (2 * Math.PI * k) / winSize;
+                const coeff = 2 * Math.cos(omega);
+                let s0 = 0, s1 = 0, s2 = 0;
+                for (let n = 0; n < winSize; n += 2) {
+                  s0 = seg[n] + coeff * s1 - s2;
+                  s2 = s1;
+                  s1 = s0;
+                }
+                pcEnergy += Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2);
+              }
+              chroma[pc] += Math.sqrt(pcEnergy);
+            }
+          }
+
+          let maxC = 0.0001;
+          for (let pc = 0; pc < 12; pc++) if (chroma[pc] > maxC) maxC = chroma[pc];
+          const topPitchClasses = Array.from(chroma)
+            .map((val, pc) => ({ note: CHROMA_NAMES[pc], energy: Number((val / maxC).toFixed(3)) }))
+            .sort((a, b) => b.energy - a.energy)
+            .slice(0, 7);
+
+          return {
+            durationSec: Number(durationSec.toFixed(1)),
+            estimatedBpm: bestBpm,
+            onsetCount: onsetTimes.length,
+            topPitchClasses,
+            sampleNotes: sampleNotes.slice(0, 28)
+          };
+        } finally {
+          if (ctx.close) await ctx.close().catch(() => {});
+        }
+      }
+
+      function inferChordLabel(midis) {
+        if (!Array.isArray(midis) || midis.length === 0) return '—';
+        const uniquePcs = Array.from(new Set(midis.map(m => ((m % 12) + 12) % 12)));
+        for (const r of uniquePcs) {
+          const ivs = new Set(uniquePcs.map(pc => (pc - r + 12) % 12));
+          if (ivs.has(4) && ivs.has(7)) return `${CHROMA_NAMES[r]} Major`;
+          if (ivs.has(3) && ivs.has(7)) return `${CHROMA_NAMES[r]}m`;
+        }
+        const root = midis[0];
+        const rootName = midiToName(root).replace(/\d+$/, '');
+        return `${rootName} Power`;
+      }
+
+      function convertBuiltinSongToSheet(song) {
+        const sa = state.saRoot;
+        const bars = [];
+        let curBar = null;
+        let lastChordMidi = [48, 52, 55];
+        song.events.forEach((ev, idx) => {
+          if (ev.lhChord) lastChordMidi = ev.lhChord.slice();
+          if (!curBar || ev.lhChord || curBar.rightHandNotes.length >= 4) {
+            const lhMidi = lastChordMidi.slice();
+            curBar = {
+              lyricOrCue: `Phrase ${bars.length + 1} · Bar ${bars.length + 1}`,
+              rightHandNotes: [],
+              leftHandChord: {
+                name: inferChordLabel(lhMidi),
+                keys: lhMidi.map(midiToName),
+                midi: lhMidi
+              },
+              playingTip: idx === 0 ? 'Keep wrists relaxed; hold the left-hand chord softly under the melody.' : 'Transition smoothly to the next chord on beat 1.'
+            };
+            bars.push(curBar);
+          }
+          curBar.rightHandNotes.push({
+            note: midiToName(ev.midi),
+            sargam: midiToSargam(ev.midi, sa, false),
+            midi: ev.midi,
+            beat: Number(ev.t.toFixed(2)),
+            duration: Number((ev.d || 0.55).toFixed(2))
+          });
+        });
+
+        const chordMap = new Map();
+        bars.forEach(b => {
+          const c = b.leftHandChord;
+          if (!chordMap.has(c.name)) {
+            chordMap.set(c.name, {
+              name: c.name,
+              keys: c.keys,
+              midi: c.midi,
+              sargam: c.midi.map(m => midiToSargam(m, sa, false)).join(' + ')
+            });
+          }
+        });
+
+        const mid = Math.max(1, Math.ceil(bars.length / 2));
+        const sections = [
+          { name: 'Mukhda / Main Theme', bars: bars.slice(0, mid) },
+          ...(bars.length > mid ? [{ name: 'Antara / Continuation', bars: bars.slice(mid) }] : [])
+        ];
+
+        return {
+          title: song.name,
+          scale: sa === 61 ? 'C Major · Sargam Sa = C# (Kali 1)' : 'C Major · Bilawal / Safed 1',
+          saRoot: sa,
+          bpm: song.bpm || 92,
+          timeSignature: '4/4',
+          psrSetup: {
+            voiceCode: '001',
+            voiceName: 'Stereo Grand Piano',
+            styleSuggestion: '017 Pop Ballad / 094 World',
+            acmpTip: 'Press ACMP ON to trigger auto-chords in the lower split (keys below F#3).'
+          },
+          chordsUsed: Array.from(chordMap.values()),
+          sections
+        };
+      }
+
+      function getActiveSongSheet() {
+        if (state.songSheetIsAI && state.activeSongSheet) return state.activeSongSheet;
+        const song = INDIAN_SONGS[state.songIdx] || INDIAN_SONGS[0];
+        return convertBuiltinSongToSheet(song);
+      }
+
+      function previewChord(midis) {
+        if (!Array.isArray(midis)) return;
+        midis.forEach((m, i) => {
+          setTimeout(() => playTone(m, 0.55, 1.0), i * 18);
+        });
+      }
+
+      let songPreviewTimer = null;
+      function stopSongSheetPreview() {
+        state.songSheetPreviewPlaying = false;
+        if (songPreviewTimer) {
+          clearTimeout(songPreviewTimer);
+          songPreviewTimer = null;
+        }
+      }
+
+      function stepSongSheetPreview() {
+        if (!state.songSheetPreviewPlaying || state.mode !== 'songs') return;
+        const sheet = getActiveSongSheet();
+        const sec = sheet.sections[state.songSheetSectionIdx] || sheet.sections[0];
+        if (!sec) { stopSongSheetPreview(); renderSongSheetPanel(); return; }
+        const bar = sec.bars[state.songSheetBarIdx] || sec.bars[0];
+        if (!bar) { stopSongSheetPreview(); renderSongSheetPanel(); return; }
+
+        if (state.songSheetNoteIdx === 0 && bar.leftHandChord && Array.isArray(bar.leftHandChord.midi)) {
+          bar.leftHandChord.midi.forEach(m => playTone(m, 0.42, 0.95));
+        }
+
+        const note = bar.rightHandNotes[state.songSheetNoteIdx];
+        const bpm = Math.max(40, (sheet.bpm || 96) * state.songSheetTempoScale);
+        const beatMs = 60000 / bpm;
+        let waitMs = Math.round(beatMs * 0.65);
+        if (note) {
+          playTone(note.midi, 0.8, Math.max(0.25, note.duration * (60 / bpm)));
+          state.activeNoteName = midiToName(note.midi);
+          state.activeSargam = midiToSargam(note.midi, state.saRoot, false);
+          updateTopStrip();
+          updateLCD();
+          waitMs = Math.max(180, Math.round(beatMs * Math.max(0.38, Math.min(1.8, note.duration || 0.6))));
+        }
+
+        renderSongSheetPanel();
+
+        state.songSheetNoteIdx++;
+        if (state.songSheetNoteIdx >= Math.max(1, bar.rightHandNotes.length)) {
+          state.songSheetNoteIdx = 0;
+          state.songSheetBarIdx++;
+          if (state.songSheetBarIdx >= sec.bars.length) {
+            state.songSheetBarIdx = 0;
+            if (!state.songSheetLoopSection) {
+              state.songSheetSectionIdx++;
+              if (state.songSheetSectionIdx >= sheet.sections.length) {
+                state.songSheetSectionIdx = 0;
+                stopSongSheetPreview();
+                renderSongSheetPanel();
+                return;
+              }
+            }
+          }
+        }
+        songPreviewTimer = setTimeout(stepSongSheetPreview, waitMs);
+      }
+
+      function toggleSongSheetPreview() {
+        if (state.songSheetPreviewPlaying) {
+          stopSongSheetPreview();
+        } else {
+          state.songSheetPreviewPlaying = true;
+          stepSongSheetPreview();
+          return;
+        }
+        renderSongSheetPanel();
+      }
+
+      function advanceSongSheetByMidi(midi) {
+        const sheet = getActiveSongSheet();
+        const sec = sheet.sections[state.songSheetSectionIdx] || sheet.sections[0];
+        if (!sec) return;
+        const bar = sec.bars[state.songSheetBarIdx] || sec.bars[0];
+        if (!bar) return;
+        const target = bar.rightHandNotes[state.songSheetNoteIdx];
+        const chordMatch = bar.leftHandChord && Array.isArray(bar.leftHandChord.midi) && bar.leftHandChord.midi.includes(midi);
+        if ((target && target.midi === midi) || (!target && chordMatch)) {
+          state.songSheetNoteIdx++;
+          if (state.songSheetNoteIdx >= Math.max(1, bar.rightHandNotes.length)) {
+            state.songSheetNoteIdx = 0;
+            state.songSheetBarIdx++;
+            if (state.songSheetBarIdx >= sec.bars.length) {
+              state.songSheetBarIdx = 0;
+              if (!state.songSheetLoopSection) {
+                state.songSheetSectionIdx = (state.songSheetSectionIdx + 1) % sheet.sections.length;
+              }
+            }
+          }
+          renderSongSheetPanel();
+        }
+      }
+
+      function renderSongSheetPanel() {
+        const panel = document.getElementById('song-sheet-panel');
+        if (!panel) return;
+        const show = (state.mode === 'songs' && state.songSheetOpen);
+        panel.classList.toggle('open', show);
+        panel.classList.toggle('expanded', show && state.songSheetExpanded);
+        panel.classList.toggle('collapsed', show && state.songSheetCollapsed);
+        if (!show) return;
+
+        const sheet = getActiveSongSheet();
+        const sa = state.saRoot;
+        const badgeLabel = state.songSheetIsAI ? 'AI TRANSCRIBED' : 'BUILT-IN SONG';
+        const effectiveBpm = Math.round((sheet.bpm || 96) * state.songSheetTempoScale);
+
+        const chordsHtml = (sheet.chordsUsed || []).map((c, idx) => {
+          const sarg = c.midi.map(m => midiToSargam(m, sa, false)).join(' + ');
+          return `
+            <button class="ss-chord-btn" data-chord-idx="${idx}" title="Click to preview ${escapeHtml(c.name)} chord">
+              <span class="ss-chord-name">${escapeHtml(c.name)}</span>
+              <span class="ss-chord-keys">${escapeHtml(c.keys.join(' + '))}</span>
+              <span class="ss-chord-keys">${escapeHtml(sarg)}</span>
+            </button>
+          `;
+        }).join('');
+
+        const sectionsHtml = (sheet.sections || []).map((sec, sIdx) => {
+          const isLoopedSec = state.songSheetLoopSection && state.songSheetSectionIdx === sIdx;
+          const barsHtml = (sec.bars || []).map((bar, bIdx) => {
+            const isActiveBar = (sIdx === state.songSheetSectionIdx && bIdx === state.songSheetBarIdx);
+            const rhWestern = bar.rightHandNotes.map((n, nIdx) => {
+              const mark = isActiveBar && nIdx === state.songSheetNoteIdx ? `[${n.note}]` : n.note;
+              return escapeHtml(mark);
+            }).join(' · ');
+            const rhSargam = bar.rightHandNotes.map((n, nIdx) => {
+              const sg = midiToSargam(n.midi, sa, false);
+              const mark = isActiveBar && nIdx === state.songSheetNoteIdx ? `[${sg}]` : sg;
+              return escapeHtml(mark);
+            }).join(' · ');
+            const lhKeys = bar.leftHandChord.keys.join(' + ');
+            return `
+              <button class="ss-bar-row ${isActiveBar ? 'active' : ''}" data-sidx="${sIdx}" data-bidx="${bIdx}">
+                <div>
+                  <div class="ss-bar-cue">${escapeHtml(bar.lyricOrCue)}</div>
+                  ${bar.playingTip ? `<div class="ss-bar-tip">${escapeHtml(bar.playingTip)}</div>` : ''}
+                </div>
+                <div class="ss-bar-notes">${rhWestern || '—'}</div>
+                <div class="ss-bar-sargam">${rhSargam || '—'}</div>
+                <div>
+                  <span class="ss-bar-chord">${escapeHtml(bar.leftHandChord.name)}: [${escapeHtml(lhKeys)}]</span>
+                </div>
+              </button>
+            `;
+          }).join('');
+          return `
+            <div class="ss-section">
+              <div class="ss-sec-head">
+                <span class="ss-sec-title">${escapeHtml(sec.name)}</span>
+                <button class="btn sm ss-loop-sec ${isLoopedSec ? 'active' : ''}" data-loop-sidx="${sIdx}">
+                  ${isLoopedSec ? 'Looping Section' : 'Loop Section'}
+                </button>
+              </div>
+              <div class="ss-col-labels">
+                <span>Cue / Bar</span>
+                <span>Right Hand (Western)</span>
+                <span>Sargam (${sa === 61 ? 'Kali 1' : 'Safed 1'})</span>
+                <span>Left-Hand Chord Keys</span>
+              </div>
+              <div class="ss-bar-table">${barsHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        panel.innerHTML = `
+          <div class="ss-head">
+            <div class="ss-title-wrap">
+              <span class="pill inv mono">${badgeLabel}</span>
+              <span class="ss-title">${escapeHtml(sheet.title)}</span>
+              <span class="ss-meta">${escapeHtml(sheet.scale)} · ${effectiveBpm} BPM · ${escapeHtml(sheet.timeSignature)} · Voice ${escapeHtml(sheet.psrSetup.voiceCode)} ${escapeHtml(sheet.psrSetup.voiceName)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="ss-toggle-sa" class="btn sm">Sa: ${sa === 61 ? 'Kali 1 (C#)' : 'Safed 1 (C)'}</button>
+              <button id="ss-expand-btn" class="btn sm">${state.songSheetExpanded ? 'Standard' : 'Expand'}</button>
+              <button id="ss-collapse-btn" class="btn sm">${state.songSheetCollapsed ? 'Show Sheet' : 'Minimize'}</button>
+            </div>
+          </div>
+          <div class="ss-controls">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="ss-play-btn" class="btn sm ${state.songSheetPreviewPlaying ? 'primary' : ''}">${state.songSheetPreviewPlaying ? '❚❚ Stop Preview' : '▶ Play Audio Preview'}</button>
+              <button id="ss-loop-btn" class="btn sm ${state.songSheetLoopSection ? 'active' : ''}">Loop Section: ${state.songSheetLoopSection ? 'ON' : 'OFF'}</button>
+              <button id="ss-sync-btn" class="btn sm ${state.songSheetSyncInput ? 'active' : ''}">Sync MIDI / Keys: ${state.songSheetSyncInput ? 'ON' : 'OFF'}</button>
+              <span class="pill mono">NO GLOW · NO 3D HANDS</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;min-width:170px;">
+              <span class="mono" style="font-size:9.5px;color:#A1A1AA;">Tempo</span>
+              <input id="ss-tempo-rng" class="mono-slider" style="width:100px;" type="range" min="0.5" max="1.0" step="0.05" value="${state.songSheetTempoScale}" />
+              <span id="ss-tempo-lbl" class="mono" style="font-size:9.5px;color:#FFFFFF;min-width:34px;">${Math.round(state.songSheetTempoScale * 100)}%</span>
+            </div>
+          </div>
+          <div class="ss-chords">
+            <span class="card-kicker" style="flex-shrink:0;margin-right:4px;">Chords (click):</span>
+            ${chordsHtml || '<span class="ss-meta">None</span>'}
+          </div>
+          <div class="ss-scroll">${sectionsHtml}</div>
+        `;
+
+        document.getElementById('ss-toggle-sa').onclick = () => {
+          state.saRoot = state.saRoot === 61 ? 60 : 61;
+          refreshAllKeyLabels();
+          updateTopStrip();
+          updateLCD();
+          renderSongSheetPanel();
+          renderDrawer();
+        };
+        document.getElementById('ss-expand-btn').onclick = () => {
+          state.songSheetExpanded = !state.songSheetExpanded;
+          state.songSheetCollapsed = false;
+          renderSongSheetPanel();
+        };
+        document.getElementById('ss-collapse-btn').onclick = () => {
+          state.songSheetCollapsed = !state.songSheetCollapsed;
+          renderSongSheetPanel();
+        };
+        document.getElementById('ss-play-btn').onclick = toggleSongSheetPreview;
+        document.getElementById('ss-loop-btn').onclick = () => {
+          state.songSheetLoopSection = !state.songSheetLoopSection;
+          renderSongSheetPanel();
+        };
+        document.getElementById('ss-sync-btn').onclick = () => {
+          state.songSheetSyncInput = !state.songSheetSyncInput;
+          renderSongSheetPanel();
+        };
+        document.getElementById('ss-tempo-rng').oninput = (e) => {
+          state.songSheetTempoScale = parseFloat(e.target.value);
+          const lbl = document.getElementById('ss-tempo-lbl');
+          if (lbl) lbl.textContent = `${Math.round(state.songSheetTempoScale * 100)}%`;
+        };
+        panel.querySelectorAll('.ss-chord-btn').forEach(btn => {
+          btn.onclick = () => {
+            const c = sheet.chordsUsed[parseInt(btn.dataset.chordIdx, 10)];
+            if (c) previewChord(c.midi);
+          };
+        });
+        panel.querySelectorAll('.ss-loop-sec').forEach(btn => {
+          btn.onclick = () => {
+            const sIdx = parseInt(btn.dataset.loopSidx, 10);
+            if (state.songSheetLoopSection && state.songSheetSectionIdx === sIdx) {
+              state.songSheetLoopSection = false;
+            } else {
+              state.songSheetSectionIdx = sIdx;
+              state.songSheetBarIdx = 0;
+              state.songSheetNoteIdx = 0;
+              state.songSheetLoopSection = true;
+            }
+            renderSongSheetPanel();
+          };
+        });
+        panel.querySelectorAll('.ss-bar-row').forEach(btn => {
+          btn.onclick = () => {
+            state.songSheetSectionIdx = parseInt(btn.dataset.sidx, 10);
+            state.songSheetBarIdx = parseInt(btn.dataset.bidx, 10);
+            state.songSheetNoteIdx = 0;
+            const sec = sheet.sections[state.songSheetSectionIdx];
+            const bar = sec && sec.bars[state.songSheetBarIdx];
+            if (bar && bar.leftHandChord) previewChord(bar.leftHandChord.midi);
+            renderSongSheetPanel();
+          };
+        });
+      }
+
+      async function checkAiHealth() {
+        try {
+          const res = await fetch('/api/health');
+          if (!res.ok) return;
+          const data = await res.json();
+          state.aiConfigured = Boolean(data.aiConfigured);
+          if (state.drawerOpen && state.drawerTab === 'ai') renderDrawer();
+        } catch {
+          state.aiConfigured = false;
+        }
+      }
+
+      let aiMediaRecorder = null;
+      let aiRecordChunks = [];
+      let aiRecordTimer = null;
+
+      async function toggleAiMicRecord() {
+        if (state.aiRecording && aiMediaRecorder) {
+          aiMediaRecorder.stop();
+          return;
+        }
+        try {
+          state.aiError = '';
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+          aiMediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          aiRecordChunks = [];
+          aiMediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) aiRecordChunks.push(ev.data);
+          };
+          aiMediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(tr => tr.stop());
+            clearInterval(aiRecordTimer);
+            state.aiRecording = false;
+            const blob = new Blob(aiRecordChunks, { type: aiMediaRecorder.mimeType || 'audio/webm' });
+            const base64 = await fileToBase64(blob);
+            state.aiAttachments.push({
+              name: `mic-${Math.max(1, state.aiRecordSec)}s.${blob.type.includes('mp4') ? 'm4a' : 'webm'}`,
+              mimeType: blob.type || 'audio/webm',
+              data: base64,
+              sizeLabel: formatFileSize(blob.size),
+              kind: 'mic'
+            });
+            state.aiRecordSec = 0;
+            renderDrawer();
+          };
+          state.aiRecording = true;
+          state.aiRecordSec = 0;
+          aiMediaRecorder.start();
+          aiRecordTimer = setInterval(() => {
+            state.aiRecordSec++;
+            const btn = document.getElementById('ai-rec-btn');
+            if (btn) btn.setAttribute('title', `Recording ${state.aiRecordSec}s — click to stop`);
+          }, 1000);
+          renderDrawer();
+        } catch (err) {
+          state.aiRecording = false;
+          state.aiError = 'Microphone permission denied or unavailable.';
+          renderDrawer();
+        }
+      }
+
+      async function sendAiCoachMessage() {
+        const draftEl = document.getElementById('ai-draft');
+        const msg = (draftEl ? draftEl.value : state.aiDraft).trim();
+        const atts = state.aiAttachments.slice();
+        if (!msg && atts.length === 0) return;
+
+        // Automatically route .mp3/.m4a/.wav song uploads to the 2-Stage Hybrid Song-to-Keys Engine
+        const songAtt = atts.find(a => a.kind === 'song' && a.file);
+        if (songAtt) {
+          state.aiDraft = '';
+          state.aiAttachments = atts.filter(a => a !== songAtt);
+          state.transcribeHint = msg;
+          await handleSongTranscribeUpload(songAtt.file, msg);
+          return;
+        }
+
+        state.aiError = '';
+        state.aiLoading = true;
+        const userLabel = atts.length
+          ? `${msg || 'Analyze attached music file'}${msg ? '\n' : ''}[${atts.map(a => a.name).join(', ')}]`
+          : msg;
+        state.aiMessages.push({ role: 'user', text: userLabel });
+        state.aiDraft = '';
+        state.aiAttachments = [];
+        renderDrawer();
+
+        try {
+          const res = await fetch('/api/ai/coach', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: msg,
+              history: state.aiMessages.slice(-7, -1),
+              attachments: atts.map(a => ({ name: a.name, mimeType: a.mimeType, data: a.data })),
+              context: { mode: state.mode, saRoot: state.saRoot, tempo: state.tempo, voice: state.voice }
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || `Request failed (${res.status}).`);
+          }
+          state.aiMessages.push({ role: 'assistant', text: data.reply || '' });
+        } catch (err) {
+          state.aiError = err instanceof Error ? err.message : 'Unable to reach AI Coach server.';
+        } finally {
+          state.aiLoading = false;
+          renderDrawer();
+          const log = document.getElementById('ai-chat-log');
+          if (log) log.scrollTop = log.scrollHeight;
+        }
+      }
+
+      async function handleSongTranscribeUpload(file, hintText = '') {
+        if (!file) return;
+        state.aiError = '';
+        state.transcribeError = '';
+        state.transcribeFileName = file.name;
+        state.transcribeStage = 1;
+        state.aiMessages.push({
+          role: 'user',
+          text: `${hintText ? hintText + '\n' : ''}[${file.name}]`
+        });
+        const statusMsg = { role: 'assistant', status: 'Decoding → Analyzing → Building Sheet', text: 'Decoding audio...' };
+        state.aiMessages.push(statusMsg);
+        renderDrawer();
+
+        try {
+          const arrBuf = await file.arrayBuffer();
+          state.transcribeStage = 2;
+          statusMsg.text = 'Decoding ✓ · Analyzing pitch & chords...';
+          renderDrawer();
+          const preAnalysis = await analyzeAudioFileClient(arrBuf);
+
+          state.transcribeStage = 3;
+          statusMsg.text = 'Decoding ✓ · Analyzing ✓ · Building PSR-E213 sheet...';
+          renderDrawer();
+          const audioBase64 = await fileToBase64(file);
+
+          const res = await fetch('/api/ai/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audioBase64,
+              mimeType: file.type || '',
+              fileName: file.name,
+              saRoot: state.saRoot,
+              preAnalysis,
+              hintText
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || `Transcription failed (${res.status}).`);
+          }
+
+          state.transcribeStage = 4;
+          state.activeSongSheet = data.sheet;
+          state.songSheetIsAI = true;
+          state.songSheetSectionIdx = 0;
+          state.songSheetBarIdx = 0;
+          state.songSheetNoteIdx = 0;
+          state.songSheetCollapsed = false;
+          state.mode = 'songs';
+          if (data.sheet.saRoot === 60 || data.sheet.saRoot === 61) {
+            state.saRoot = data.sheet.saRoot;
+            refreshAllKeyLabels();
+          }
+          state.tempo = data.sheet.bpm || state.tempo;
+          statusMsg.status = null;
+          statusMsg.text = `Ready: **${data.sheet.title}** (${data.sheet.scale} · ${data.sheet.bpm} BPM · ${data.sheet.timeSignature}). Open in Songs Mode with zero glow and zero 3D hands.`;
+          statusMsg.openSheet = true;
+          stopSongSheetPreview();
+          updateLessonVisuals();
+          updateLCD();
+          updateTopStrip();
+          showToast(`Loaded: ${data.sheet.title}`);
+        } catch (err) {
+          state.transcribeStage = 0;
+          const errMsg = err instanceof Error ? err.message : 'Could not transcribe uploaded audio.';
+          statusMsg.status = null;
+          statusMsg.text = errMsg;
+          state.transcribeError = errMsg;
+        } finally {
+          renderDrawer();
+          const log = document.getElementById('ai-chat-log');
+          if (log) log.scrollTop = log.scrollHeight;
+        }
       }
 
       function startTour() {
@@ -2902,52 +3949,47 @@
         const body = document.getElementById('drawer-body');
         if (!body) return;
 
-        if (state.drawerTab === 'modes') {
+        const isAiTab = (state.drawerTab === 'ai');
+        body.classList.toggle('ai-full', isAiTab);
+
+        if (state.drawerTab === 'learn') {
           let detailHTML = '';
           if (state.mode === 'warmup') {
             detailHTML = `
               <div class="card">
-                <div class="card-kicker">Step 1 · Day-1 Warmup Checklist</div>
-                <div class="check-item ${state.warmupDonePower ? 'done' : 'curr'}">1. Click STANDBY/ON (top-left)</div>
-                <div class="check-item ${state.warmupDoneGrand ? 'done' : ''}">2. Click Orange PORTABLE GRAND</div>
-                <div class="check-item curr">3. Play C4–D4–E4–F4–G4–F4–E4–D4–C4 (Step ${state.warmupStep + 1}/9)</div>
-                <div class="row" style="margin-top:4px;">
-                  <span style="color:#8E8E93;">Demo Speed</span>
-                  <select id="sel-demo-speed" style="width:130px;">
+                <div class="card-kicker">Day-1 Warmup</div>
+                <div class="check-item ${state.warmupDonePower ? 'done' : 'curr'}">1. Click STANDBY/ON</div>
+                <div class="check-item ${state.warmupDoneGrand ? 'done' : ''}">2. Click PORTABLE GRAND</div>
+                <div class="check-item curr">3. C4–D4–E4–F4–G4–F4–E4–D4–C4 (${state.warmupStep + 1}/9)</div>
+                <div class="row" style="margin-top:2px;">
+                  <span style="color:#8E8E93;font-size:10px;">Demo Speed</span>
+                  <select id="sel-demo-speed" style="width:128px;">
                     <option value="0.35" ${state.demoSpeed === 0.35 ? 'selected' : ''}>0.35x Slow-Mo</option>
                     <option value="0.5"  ${state.demoSpeed === 0.5  ? 'selected' : ''}>0.50x Learning</option>
                     <option value="0.75" ${state.demoSpeed === 0.75 ? 'selected' : ''}>0.75x Study</option>
                     <option value="1.0"  ${state.demoSpeed === 1.0  ? 'selected' : ''}>1.00x Normal</option>
                   </select>
                 </div>
-                <button id="btn-demo-move" class="btn full ${state.demoRunning ? 'primary' : ''}">${state.demoRunning ? '■ Stop Demo Movement' : '▶ Demo Finger Movement'}</button>
-              </div>
-              <div class="card">
-                <div class="card-kicker">Laptop Keyboard Shortcut</div>
-                <div class="mono" style="color:#D4D4D8;line-height:1.6;">Q W E R T = C4 D4 E4 F4 G4<br>Z–M = Lower Octave · Click any 3D key</div>
+                <button id="btn-demo-move" class="btn full ${state.demoRunning ? 'primary' : ''}">${state.demoRunning ? '■ Stop Demo' : '▶ Demo Movement'}</button>
               </div>
             `;
           } else if (state.mode === 'sargam') {
             const drills = buildSargamDrills();
             detailHTML = `
               <div class="card">
-                <div class="card-kicker">Indian Sargam &amp; Alankars</div>
-                <div class="grid-2">
-                  <button id="btn-sa-kali" class="btn sm ${state.saRoot === 61 ? 'active' : ''}">Kali 1 (C# = Sa)</button>
-                  <button id="btn-sa-safed" class="btn sm ${state.saRoot === 60 ? 'active' : ''}">Safed 1 (C = Sa)</button>
-                </div>
+                <div class="card-kicker">Sargam &amp; Alankars</div>
                 <select id="sel-sargam-drill">
                   ${drills.map((d, i) => `<option value="${i}" ${state.sargamDrillIdx === i ? 'selected' : ''}>${d.name}</option>`).join('')}
                 </select>
-                <div class="mono" style="font-size:10px;color:#A1A1AA;">Progress: Note ${state.sargamStep + 1} / ${drills[state.sargamDrillIdx].steps.length}</div>
-                <button id="btn-demo-move" class="btn full ${state.demoRunning ? 'primary' : ''}">${state.demoRunning ? '■ Stop Demo Movement' : '▶ Demo Sargam Fingering'}</button>
+                <div class="mono" style="font-size:10px;color:#A1A1AA;">Note ${state.sargamStep + 1} / ${drills[state.sargamDrillIdx].steps.length}</div>
+                <button id="btn-demo-move" class="btn full ${state.demoRunning ? 'primary' : ''}">${state.demoRunning ? '■ Stop Demo' : '▶ Demo Fingering'}</button>
               </div>
             `;
           } else if (state.mode === 'ear') {
             detailHTML = `
               <div class="card">
                 <div class="row">
-                  <span class="card-kicker">High / Low Ear Hunt</span>
+                  <span class="card-kicker">Ear Hunt</span>
                   <span class="pill inv mono">STREAK ${state.earStreak}</span>
                 </div>
                 <div style="font-size:11px;color:#E5E5E5;line-height:1.45;">${state.earHint}</div>
@@ -2955,36 +3997,72 @@
                   <button id="btn-ear-play" class="btn primary">▶ Hear Target</button>
                   <button id="btn-ear-next" class="btn">New Pitch →</button>
                 </div>
-                <div class="mono" style="font-size:10px;color:#8E8E93;">Rule: Voice HIGHER → Move RIGHT · Voice LOWER → Move LEFT</div>
               </div>
             `;
           } else {
+            const activeSheet = getActiveSongSheet();
             detailHTML = `
               <div class="card">
-                <div class="card-kicker">Indian Songs &amp; Falling Notes</div>
+                <div class="row">
+                  <span class="card-kicker">Songs</span>
+                  <span class="pill inv mono">NO GLOW</span>
+                </div>
                 <select id="sel-song">
-                  ${INDIAN_SONGS.map((s, i) => `<option value="${i}" ${state.songIdx === i ? 'selected' : ''}>${s.name} (${s.bpm} BPM)</option>`).join('')}
+                  ${state.songSheetIsAI && state.activeSongSheet ? `<option value="ai" selected>★ ${escapeHtml(state.activeSongSheet.title)}</option>` : ''}
+                  ${INDIAN_SONGS.map((s, i) => `<option value="${i}" ${!state.songSheetIsAI && state.songIdx === i ? 'selected' : ''}>${escapeHtml(s.name)} (${s.bpm} BPM)</option>`).join('')}
                 </select>
                 <div class="grid-2">
-                  <button id="btn-song-play" class="btn ${state.songPlaying ? 'primary' : ''}">${state.songPlaying ? '❚❚ Pause' : '▶ Play Song'}</button>
-                  <button id="btn-song-wait" class="btn ${state.songWaitMode ? 'active' : ''}">Wait: ${state.songWaitMode ? 'ON' : 'OFF'}</button>
+                  <button id="btn-song-open-sheet" class="btn primary">${state.songSheetOpen && !state.songSheetCollapsed ? 'Focus Sheet' : 'Open Sheet'}</button>
+                  <button id="btn-song-go-ai" class="btn">Upload MP3</button>
                 </div>
-                <button id="btn-song-reset" class="btn sm full">↺ Restart Song</button>
+                <div class="mono" style="font-size:9.5px;color:#8E8E93;">${escapeHtml(activeSheet.title)} · ${activeSheet.sections.length} section(s)</div>
               </div>
             `;
           }
 
           body.innerHTML = `
-            <div class="card">
-              <div class="card-kicker">Select Learning Mode</div>
-              <div class="grid-2">
-                <button class="btn mode-pick ${state.mode === 'warmup' ? 'active' : ''}" data-mode="warmup">1. Warmup</button>
-                <button class="btn mode-pick ${state.mode === 'sargam' ? 'active' : ''}" data-mode="sargam">2. Sargam</button>
-                <button class="btn mode-pick ${state.mode === 'ear' ? 'active' : ''}" data-mode="ear">3. Ear Hunt</button>
-                <button class="btn mode-pick ${state.mode === 'songs' ? 'active' : ''}" data-mode="songs">4. Songs</button>
-              </div>
+            <div class="grid-2">
+              <button class="btn mode-pick ${state.mode === 'warmup' ? 'active' : ''}" data-mode="warmup">Warmup</button>
+              <button class="btn mode-pick ${state.mode === 'sargam' ? 'active' : ''}" data-mode="sargam">Sargam</button>
+              <button class="btn mode-pick ${state.mode === 'ear' ? 'active' : ''}" data-mode="ear">Ear Hunt</button>
+              <button class="btn mode-pick ${state.mode === 'songs' ? 'active' : ''}" data-mode="songs">Songs</button>
             </div>
             ${detailHTML}
+            <div class="learn-strip">
+              <div class="learn-strip-row">
+                <span class="learn-strip-lbl">Scale</span>
+                <div class="grid-2" style="flex:1;">
+                  <button class="btn sm sa-pick ${state.saRoot === 61 ? 'active' : ''}" data-sa="61">Kali 1</button>
+                  <button class="btn sm sa-pick ${state.saRoot === 60 ? 'active' : ''}" data-sa="60">Safed 1</button>
+                </div>
+              </div>
+              <div class="learn-strip-row">
+                <span class="learn-strip-lbl">Labels</span>
+                <div class="grid-3" style="flex:1;">
+                  <button class="btn sm lbl-pick ${state.labelMode === 'both' ? 'active' : ''}" data-l="both">Both</button>
+                  <button class="btn sm lbl-pick ${state.labelMode === 'sargam' ? 'active' : ''}" data-l="sargam">Sargam</button>
+                  <button class="btn sm lbl-pick ${state.labelMode === 'western' ? 'active' : ''}" data-l="western">West</button>
+                </div>
+              </div>
+              <div class="learn-strip-row">
+                <span class="learn-strip-lbl">3D Hands</span>
+                <div class="grid-3" style="flex:1;">
+                  <button class="btn sm hand-pick ${state.handsMode === 'on' ? 'active' : ''}" data-h="on">ON</button>
+                  <button class="btn sm hand-pick ${state.handsMode === 'tips' ? 'active' : ''}" data-h="tips">Tips</button>
+                  <button class="btn sm hand-pick ${state.handsMode === 'off' ? 'active' : ''}" data-h="off">OFF</button>
+                </div>
+              </div>
+              <div class="learn-strip-row">
+                <span class="learn-strip-lbl">Voice</span>
+                <select id="sel-voice" style="flex:1;">
+                  <option value="piano" ${state.voice === 'piano' ? 'selected' : ''}>001 Grand Piano</option>
+                  <option value="harmonium" ${state.voice === 'harmonium' ? 'selected' : ''}>021 Harmonium</option>
+                  <option value="strings" ${state.voice === 'strings' ? 'selected' : ''}>049 Warm Strings</option>
+                  <option value="bansuri" ${state.voice === 'bansuri' ? 'selected' : ''}>074 Bansuri Flute</option>
+                  <option value="sitar" ${state.voice === 'sitar' ? 'selected' : ''}>105 Sitar Pluck</option>
+                </select>
+              </div>
+            </div>
           `;
 
           body.querySelectorAll('.mode-pick').forEach(b => b.onclick = () => {
@@ -2999,10 +4077,6 @@
           if (sSpeed) sSpeed.onchange = (e) => { state.demoSpeed = parseFloat(e.target.value); };
           const bDemo = document.getElementById('btn-demo-move');
           if (bDemo) bDemo.onclick = toggleDemoMovement;
-          const bKali = document.getElementById('btn-sa-kali');
-          if (bKali) bKali.onclick = () => { state.saRoot = 61; state.sargamStep = 0; refreshAllKeyLabels(); updateLessonVisuals(); renderDrawer(); };
-          const bSafed = document.getElementById('btn-sa-safed');
-          if (bSafed) bSafed.onclick = () => { state.saRoot = 60; state.sargamStep = 0; refreshAllKeyLabels(); updateLessonVisuals(); renderDrawer(); };
           const sDrill = document.getElementById('sel-sargam-drill');
           if (sDrill) sDrill.onchange = (e) => { state.sargamDrillIdx = parseInt(e.target.value, 10); state.sargamStep = 0; updateLessonVisuals(); renderDrawer(); };
           const bEarPlay = document.getElementById('btn-ear-play');
@@ -3010,257 +4084,209 @@
           const bEarNext = document.getElementById('btn-ear-next');
           if (bEarNext) bEarNext.onclick = () => nextEarChallenge(true);
           const sSong = document.getElementById('sel-song');
-          if (sSong) sSong.onchange = (e) => { state.songIdx = parseInt(e.target.value, 10); state.songCursor = 0; state.songTime = 0; updateLessonVisuals(); renderDrawer(); };
-          const bSPlay = document.getElementById('btn-song-play');
-          if (bSPlay) bSPlay.onclick = () => { state.songPlaying = !state.songPlaying; renderDrawer(); };
-          const bSWait = document.getElementById('btn-song-wait');
-          if (bSWait) bSWait.onclick = () => { state.songWaitMode = !state.songWaitMode; renderDrawer(); };
-          const bSReset = document.getElementById('btn-song-reset');
-          if (bSReset) bSReset.onclick = () => { state.songCursor = 0; state.songTime = 0; state.songPlaying = false; updateLessonVisuals(); renderDrawer(); };
+          if (sSong) sSong.onchange = (e) => {
+            if (e.target.value === 'ai') state.songSheetIsAI = true;
+            else { state.songSheetIsAI = false; state.songIdx = parseInt(e.target.value, 10); }
+            state.songSheetSectionIdx = 0; state.songSheetBarIdx = 0; state.songSheetNoteIdx = 0;
+            stopSongSheetPreview();
+            updateLessonVisuals();
+            renderDrawer();
+          };
+          const bOpenSheet = document.getElementById('btn-song-open-sheet');
+          if (bOpenSheet) bOpenSheet.onclick = () => {
+            state.songSheetOpen = true;
+            state.songSheetCollapsed = false;
+            renderSongSheetPanel();
+          };
+          const bGoAi = document.getElementById('btn-song-go-ai');
+          if (bGoAi) bGoAi.onclick = () => openDrawer('ai');
 
-        } else if (state.drawerTab === 'buttons') {
+          body.querySelectorAll('.sa-pick').forEach(b => b.onclick = () => { state.saRoot = parseInt(b.dataset.sa, 10); refreshAllKeyLabels(); updateTopStrip(); updateLessonVisuals(); renderDrawer(); });
+          body.querySelectorAll('.lbl-pick').forEach(b => b.onclick = () => { state.labelMode = b.dataset.l; refreshAllKeyLabels(); renderDrawer(); });
+          body.querySelectorAll('.hand-pick').forEach(b => b.onclick = () => { state.handsMode = b.dataset.h; renderDrawer(); });
+          document.getElementById('sel-voice').onchange = (e) => { state.voice = e.target.value; updateLCD(); showToast(`Voice: ${state.voice.toUpperCase()}`); };
+
+        } else if (state.drawerTab === 'piano') {
           const spec = getSpecById(state.inspectedId);
           const allControls = [...BUTTON_SPECS, ...REAR_PORTS];
+          const q = (state.pianoFilter || '').trim().toLowerCase();
+          const filtered = q
+            ? allControls.filter(c => c.label.toLowerCase().includes(q) || c.zone.toLowerCase().includes(q))
+            : allControls;
+
           body.innerHTML = `
             <div class="card">
-              <div class="row">
+              <div class="card-kicker">Button Mechanism Inspector</div>
+              <input id="piano-search" class="piano-search" type="text" placeholder="Search 39 buttons &amp; rear ports..." value="${escapeHtml(state.pianoFilter)}" />
+              <select id="piano-sel">
+                ${filtered.map(item => `<option value="${item.id}" ${item.id === state.inspectedId ? 'selected' : ''}>${escapeHtml(item.label)} — ${escapeHtml(item.zone)}</option>`).join('')}
+              </select>
+              <div class="row" style="margin-top:4px;">
                 <div style="font-weight:700;font-size:12px;color:#FFFFFF;">${spec.label}</div>
                 <span class="pill inv mono">${spec.zone}</span>
               </div>
               <div style="color:#E5E5E5;line-height:1.45;">${spec.what}</div>
-              <div class="card-kicker" style="margin-top:4px;">Internal Mechanism</div>
+              <div class="card-kicker" style="margin-top:2px;">Internal Mechanism</div>
               <div style="color:#A1A1AA;line-height:1.45;">${spec.mech}</div>
-              <div class="card-kicker" style="margin-top:4px;">Indian Playing Tip</div>
+              <div class="card-kicker" style="margin-top:2px;">Playing Tip</div>
               <div style="color:#D4D4D8;line-height:1.45;">${spec.tip}</div>
-              <div class="grid-2" style="margin-top:4px;">
-                <button id="btn-demo-hw" class="btn primary sm">▶ Demo Button</button>
-                <button id="btn-focus-hw" class="btn sm">Focus 3D View</button>
-              </div>
+              <button id="btn-demo-hw" class="btn primary sm full">▶ Demo Button</button>
             </div>
-            <div class="card">
-              <div class="card-kicker">All 39 PSR-E213 Buttons &amp; Rear Ports</div>
-              <div style="display:flex;flex-direction:column;gap:4px;max-height:300px;overflow-y:auto;">
-                ${allControls.map(item => `
-                  <button class="dir-btn ${item.id === state.inspectedId ? 'selected' : ''}" data-hw="${item.id}">
-                    <span>${item.label}</span>
-                    <span style="opacity:0.6;font-size:9px;">${item.zone}</span>
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          `;
-          document.getElementById('btn-demo-hw').onclick = () => triggerHardwareButton(spec.id);
-          document.getElementById('btn-focus-hw').onclick = () => {
-            const p = panelMap.get(spec.id);
-            setCameraPreset(p && p.isRear ? 'rear' : 'panel');
-          };
-          body.querySelectorAll('.dir-btn').forEach(b => b.onclick = () => {
-            state.inspectedId = b.dataset.hw;
-            const p = panelMap.get(state.inspectedId);
-            setCameraPreset(p && p.isRear ? 'rear' : 'panel');
-            updateLessonVisuals();
-            renderDrawer();
-          });
 
-        } else if (state.drawerTab === 'view') {
-          body.innerHTML = `
             <div class="card">
-              <div class="card-kicker">Camera Angle</div>
-              <div class="grid-2">
-                <button class="btn sm cam-pick ${state.activeCam === 'play' ? 'active' : ''}" data-cam="play">Play View</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'front' ? 'active' : ''}" data-cam="front">Photo Front</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'panel' ? 'active' : ''}" data-cam="panel">Panel Close-Up</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'rear' ? 'active' : ''}" data-cam="rear">Rear MIDI Ports</button>
-              </div>
-            </div>
-            <div class="card">
-              <div class="card-kicker">3D Hands Overlay</div>
-              <div class="grid-3">
-                <button class="btn sm hand-pick ${state.handsMode === 'on' ? 'active' : ''}" data-h="on">ON</button>
-                <button class="btn sm hand-pick ${state.handsMode === 'tips' ? 'active' : ''}" data-h="tips">Tips Only</button>
-                <button class="btn sm hand-pick ${state.handsMode === 'off' ? 'active' : ''}" data-h="off">OFF</button>
-              </div>
-            </div>
-            <div class="card">
-              <div class="card-kicker">61-Key Labels &amp; Indian Scale</div>
-              <div class="grid-3">
-                <button class="btn sm lbl-pick ${state.labelMode === 'both' ? 'active' : ''}" data-l="both">Both</button>
-                <button class="btn sm lbl-pick ${state.labelMode === 'sargam' ? 'active' : ''}" data-l="sargam">Sargam</button>
-                <button class="btn sm lbl-pick ${state.labelMode === 'western' ? 'active' : ''}" data-l="western">Western</button>
-              </div>
-              <div class="grid-2" style="margin-top:4px;">
-                <button class="btn sm sa-pick ${state.saRoot === 61 ? 'active' : ''}" data-sa="61">Kali 1 (C#)</button>
-                <button class="btn sm sa-pick ${state.saRoot === 60 ? 'active' : ''}" data-sa="60">Safed 1 (C)</button>
-              </div>
-            </div>
-            <div class="card">
-              <div class="card-kicker">Active PSR-E213 Voice</div>
-              <select id="sel-voice">
-                <option value="piano" ${state.voice === 'piano' ? 'selected' : ''}>001 Stereo Grand Piano</option>
-                <option value="harmonium" ${state.voice === 'harmonium' ? 'selected' : ''}>021 Indian Harmonium</option>
-                <option value="strings" ${state.voice === 'strings' ? 'selected' : ''}>049 Warm Strings</option>
-                <option value="bansuri" ${state.voice === 'bansuri' ? 'selected' : ''}>074 Bansuri Flute</option>
-                <option value="sitar" ${state.voice === 'sitar' ? 'selected' : ''}>105 Sitar Pluck</option>
-              </select>
-            </div>
-            <div class="card">
-              <div class="card-kicker">Extra Studio Angles</div>
-              <div class="grid-3">
-                <button class="btn sm cam-pick ${state.activeCam === 'overview' ? 'active' : ''}" data-cam="overview">Overview</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'top' ? 'active' : ''}" data-cam="top">Top Keys</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'hands' ? 'active' : ''}" data-cam="hands">Hands</button>
-              </div>
-            </div>
-          `;
-          body.querySelectorAll('.cam-pick').forEach(b => b.onclick = () => setCameraPreset(b.dataset.cam));
-          body.querySelectorAll('.hand-pick').forEach(b => b.onclick = () => { state.handsMode = b.dataset.h; renderDrawer(); });
-          body.querySelectorAll('.lbl-pick').forEach(b => b.onclick = () => { state.labelMode = b.dataset.l; refreshAllKeyLabels(); renderDrawer(); });
-          body.querySelectorAll('.sa-pick').forEach(b => b.onclick = () => { state.saRoot = parseInt(b.dataset.sa, 10); refreshAllKeyLabels(); updateLessonVisuals(); renderDrawer(); });
-          document.getElementById('sel-voice').onchange = (e) => { state.voice = e.target.value; updateLCD(); showToast(`Voice: ${state.voice.toUpperCase()}`); };
-
-        } else if (state.drawerTab === 'inputs') {
-          body.innerHTML = `
-            <div class="card">
-              <div class="row">
-                <span class="card-kicker">5-Pin USB-MIDI Interface</span>
-                <span class="status-dot ${state.midiConnected ? 'on' : ''}"></span>
-              </div>
-              <div style="color:#A1A1AA;line-height:1.45;">Plug adapter <b>IN → Keyboard MIDI OUT</b> and <b>OUT → Keyboard MIDI IN</b>. Open over localhost or https:// in Chrome/Edge.</div>
-              <button id="btn-io-midi" class="btn full ${state.midiConnected ? 'primary' : ''}">${state.midiConnected ? '● MIDI Connected' : 'Connect USB-MIDI'}</button>
-            </div>
-            <div class="card">
-              <div class="row">
-                <span class="card-kicker">Laptop Microphone Pitch</span>
-                <span class="status-dot ${state.micActive ? 'on' : ''}"></span>
-              </div>
-              <div style="color:#A1A1AA;line-height:1.45;">No cable yet? Let your laptop mic listen to your Yamaha PSR-E213 speakers.</div>
+              <div class="card-kicker">Connections</div>
+              <button id="btn-io-midi" class="btn full ${state.midiConnected ? 'primary' : ''}">${state.midiConnected ? '● USB-MIDI Connected' : 'Connect USB-MIDI'}</button>
               <button id="btn-io-mic" class="btn full ${state.micActive ? 'primary' : ''}">${state.micActive ? '● Stop Mic Listen' : 'Start Mic Listen'}</button>
-            </div>
-            <div class="card">
               <div class="row">
-                <span class="card-kicker">Laptop Keyboard Mapping</span>
+                <span style="color:#A1A1AA;font-size:11px;">Laptop Keys (C = Camera)</span>
                 <button id="btn-io-kb" class="btn sm ${state.kbEnabled ? 'active' : ''}">${state.kbEnabled ? 'ON' : 'OFF'}</button>
               </div>
-              <div class="mono" style="color:#8E8E93;font-size:10px;line-height:1.5;">Q W E R T Y U I = C4–C5<br>2 3 5 6 7 = C# D# F# G# A#</div>
             </div>
+
+            <button id="btn-tour-go" class="btn full">${state.tourActive ? 'Restart 7-Step Tour' : '▶ Start 7-Step Tour'}</button>
           `;
+
+          const searchEl = document.getElementById('piano-search');
+          if (searchEl) {
+            searchEl.oninput = (e) => {
+              state.pianoFilter = e.target.value;
+              const sel = document.getElementById('piano-sel');
+              if (!sel) return;
+              const qq = state.pianoFilter.trim().toLowerCase();
+              const list = qq
+                ? allControls.filter(c => c.label.toLowerCase().includes(qq) || c.zone.toLowerCase().includes(qq))
+                : allControls;
+              sel.innerHTML = list.map(item => `<option value="${item.id}" ${item.id === state.inspectedId ? 'selected' : ''}>${escapeHtml(item.label)} — ${escapeHtml(item.zone)}</option>`).join('');
+            };
+          }
+          const selEl = document.getElementById('piano-sel');
+          if (selEl) selEl.onchange = (e) => {
+            state.inspectedId = e.target.value;
+            updateLessonVisuals();
+            renderDrawer();
+          };
+          document.getElementById('btn-demo-hw').onclick = () => triggerHardwareButton(spec.id);
           document.getElementById('btn-io-midi').onclick = connectMIDI;
           document.getElementById('btn-io-mic').onclick = toggleMic;
           document.getElementById('btn-io-kb').onclick = () => { state.kbEnabled = !state.kbEnabled; renderDrawer(); };
+          document.getElementById('btn-tour-go').onclick = startTour;
 
-        } else if (state.drawerTab === 'tour') {
+        } else {
+          const hasMessages = state.aiMessages.length > 0;
+          const tip = SMART_TIPS[state.aiTipIdx % SMART_TIPS.length];
+          const threadHtml = hasMessages
+            ? state.aiMessages.map(m => `
+                <div class="ai-msg ${m.role}">
+                  ${m.status ? `<div class="ai-inline-status"><span class="rec-dot"></span><span>${escapeHtml(m.text)}</span></div>` : `<div>${formatCoachMarkdown(m.text)}</div>`}
+                  ${m.openSheet ? `<button class="ai-sheet-link" data-open-ai-sheet="1">Open Song Sheet →</button>` : ''}
+                </div>
+              `).join('') + (state.aiLoading ? `<div class="ai-msg assistant"><span class="ai-inline-status"><span class="rec-dot"></span><span>Thinking...</span></span></div>` : '')
+            : `
+                <div class="ai-welcome">
+                  <h2 class="ai-greeting">Namaste.</h2>
+                  <button id="ai-tip-btn" class="ai-tip-btn" title="Tap for another tip">${escapeHtml(tip)}</button>
+                </div>
+              `;
+
+          const attHtml = state.aiAttachments.map((a, idx) => `
+            <span class="ai-chip">
+              <span>${escapeHtml(a.name)}</span>
+              <button data-rm-att="${idx}" aria-label="Remove attachment">✕</button>
+            </span>
+          `).join('');
+
           body.innerHTML = `
-            <div class="card">
-              <div class="card-kicker">7-Step Yamaha PSR-E213 Hardware Tour</div>
-              <div style="color:#D4D4D8;line-height:1.5;">Guided 3D walkthrough of every zone on your real Yamaha PSR-E213 — power, volume, orange Portable Grand, Y.E.S.5 lessons, numpad, and rear 5-pin MIDI ports.</div>
-              <button id="btn-tour-go" class="btn primary full">${state.tourActive ? 'Restart Guided Tour' : '▶ Start 7-Step Tour'}</button>
-            </div>
-            <div class="card">
-              <div class="card-kicker">Jump to Zone</div>
-              ${TOUR_STEPS.map((st, idx) => `
-                <button class="dir-btn ${state.tourActive && state.tourStep === idx ? 'selected' : ''}" data-tstep="${idx}">
-                  <span>${st.title}</span>
-                </button>
-              `).join('')}
+            <div class="ai-shell">
+              <div id="ai-chat-log" class="ai-thread">${threadHtml}</div>
+              ${state.aiError ? `<div class="ai-inline-err">${escapeHtml(state.aiError)}</div>` : ''}
+              <div class="ai-composer-wrap">
+                <input id="ai-file-input" type="file" accept=".mp3,.m4a,.wav,.ogg,.webm,.pdf,.txt,.md,.png,.jpg,.jpeg,.webp,audio/*" multiple style="display:none;" />
+                <div class="ai-pill">
+                  ${attHtml ? `<div class="ai-pill-atts">${attHtml}</div>` : ''}
+                  <div class="ai-pill-row">
+                    <button id="ai-plus-btn" class="ai-pill-icon" aria-label="Attach song or file" title="Attach MP3, M4A, WAV, PDF, TXT, or Image">
+                      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    </button>
+                    <input id="ai-draft" class="ai-pill-input" type="text" placeholder="Ask piano, song, or attach MP3..." value="${escapeHtml(state.aiDraft)}" />
+                    <button id="ai-rec-btn" class="ai-pill-icon ${state.aiRecording ? 'recording' : ''}" aria-label="${state.aiRecording ? 'Stop recording' : 'Record audio'}" title="${state.aiRecording ? `Recording ${state.aiRecordSec}s — click to stop` : 'Record hum, singing, or piano phrase'}">
+                      ${state.aiRecording ? `<span class="rec-dot"></span>` : `<svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`}
+                    </button>
+                    <button id="ai-send-btn" class="ai-pill-send" aria-label="Send message" ${state.aiLoading ? 'disabled' : ''}>
+                      <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           `;
-          document.getElementById('btn-tour-go').onclick = startTour;
-          body.querySelectorAll('[data-tstep]').forEach(b => b.onclick = () => {
-            state.tourActive = true;
-            state.tourStep = parseInt(b.dataset.tstep, 10);
-            applyTourStep();
+
+          const logEl = document.getElementById('ai-chat-log');
+          if (logEl && hasMessages) logEl.scrollTop = logEl.scrollHeight;
+
+          const tipBtn = document.getElementById('ai-tip-btn');
+          if (tipBtn) tipBtn.onclick = () => {
+            state.aiTipIdx = (state.aiTipIdx + 1) % SMART_TIPS.length;
+            tipBtn.textContent = SMART_TIPS[state.aiTipIdx];
+          };
+
+          body.querySelectorAll('[data-open-ai-sheet]').forEach(b => {
+            b.onclick = () => {
+              state.mode = 'songs';
+              state.songSheetOpen = true;
+              state.songSheetCollapsed = false;
+              updateLessonVisuals();
+            };
           });
 
-        } else if (state.drawerTab === 'studio') {
-          body.innerHTML = `
-            <div class="card">
-              <div class="row">
-                <span class="card-kicker">Master Volume</span>
-                <span id="lbl-st-vol" class="mono" style="font-size:10px;color:#FFFFFF;">${Math.round(state.volume * 100)}%</span>
-              </div>
-              <input id="rng-vol" class="mono-slider" type="range" min="0" max="1" step="0.02" value="${state.volume}" />
-              <div class="row" style="margin-top:4px;">
-                <span class="card-kicker">Tempo (BPM)</span>
-                <span id="lbl-st-bpm" class="mono" style="font-size:10px;color:#FFFFFF;">${state.tempo} BPM</span>
-              </div>
-              <input id="rng-bpm" class="mono-slider" type="range" min="40" max="180" step="2" value="${state.tempo}" />
-            </div>
-            <div class="card">
-              <div class="card-kicker">Studio Effects &amp; Pedal</div>
-              <div class="grid-3">
-                <button id="btn-st-metro" class="btn sm ${state.metronomeOn ? 'primary' : ''}">Metro ${state.metronomeOn ? 'ON' : 'OFF'}</button>
-                <button id="btn-st-rev" class="btn sm ${state.reverbOn ? 'primary' : ''}">Reverb ${state.reverbOn ? 'ON' : 'OFF'}</button>
-                <button id="btn-st-sus" class="btn sm ${state.sustainOn ? 'primary' : ''}">Sustain ${state.sustainOn ? 'ON' : 'OFF'}</button>
-              </div>
-              <div style="font-size:10px;color:#8E8E93;line-height:1.4;">Web MIDI CC64 sustain pedals automatically control this switch live.</div>
-            </div>
-            <div class="card">
-              <div class="card-kicker">All Studio Voices</div>
-              <select id="sel-st-voice">
-                <option value="piano" ${state.voice === 'piano' ? 'selected' : ''}>001 Stereo Grand Piano</option>
-                <option value="harmonium" ${state.voice === 'harmonium' ? 'selected' : ''}>021 Indian Harmonium</option>
-                <option value="strings" ${state.voice === 'strings' ? 'selected' : ''}>049 Warm Strings</option>
-                <option value="bansuri" ${state.voice === 'bansuri' ? 'selected' : ''}>074 Bansuri Flute</option>
-                <option value="sitar" ${state.voice === 'sitar' ? 'selected' : ''}>105 Sitar Pluck</option>
-              </select>
-            </div>
-            <div class="card">
-              <div class="card-kicker">Quick Launch Added Ragas &amp; Songs</div>
-              <button id="btn-st-bhairav" class="dir-btn"><span>Raga Bhairav Aroha</span><span style="opacity:0.6;font-size:9px;">DRILL</span></button>
-              <button id="btn-st-ballad" class="dir-btn"><span>Bollywood Ballad Motif</span><span style="opacity:0.6;font-size:9px;">SONG</span></button>
-              <button id="btn-st-twinkle" class="dir-btn"><span>Twinkle (Sargam Primer)</span><span style="opacity:0.6;font-size:9px;">SONG</span></button>
-            </div>
-            <div class="card">
-              <div class="card-kicker">Extra Camera Views</div>
-              <div class="grid-3">
-                <button class="btn sm cam-pick ${state.activeCam === 'overview' ? 'active' : ''}" data-cam="overview">Overview</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'top' ? 'active' : ''}" data-cam="top">Top Keys</button>
-                <button class="btn sm cam-pick ${state.activeCam === 'hands' ? 'active' : ''}" data-cam="hands">Hands</button>
-              </div>
-            </div>
-          `;
-          document.getElementById('rng-vol').oninput = (e) => {
-            state.volume = parseFloat(e.target.value);
-            if (masterGain) masterGain.gain.value = state.volume * 0.45;
-            if (volKnobMesh) volKnobMesh.rotation.y = (0.5 - state.volume) * 3.8;
-            const lbl = document.getElementById('lbl-st-vol');
-            if (lbl) lbl.textContent = `${Math.round(state.volume * 100)}%`;
-          };
-          document.getElementById('rng-bpm').oninput = (e) => {
-            state.tempo = parseInt(e.target.value, 10);
-            const lbl = document.getElementById('lbl-st-bpm');
-            if (lbl) lbl.textContent = `${state.tempo} BPM`;
-            updateLCD();
-          };
-          document.getElementById('rng-bpm').onchange = () => {
-            if (state.metronomeOn) toggleMetronome(true);
-          };
-          document.getElementById('btn-st-metro').onclick = () => { toggleMetronome(); renderDrawer(); };
-          document.getElementById('btn-st-rev').onclick = () => {
-            state.reverbOn = !state.reverbOn;
-            if (reverbWet) reverbWet.gain.value = state.reverbOn ? 0.24 : 0.0;
-            updateLCD();
+          const draftEl = document.getElementById('ai-draft');
+          if (draftEl) {
+            draftEl.oninput = (e) => { state.aiDraft = e.target.value; };
+            draftEl.onkeydown = (e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendAiCoachMessage();
+              }
+            };
+          }
+          body.querySelectorAll('[data-rm-att]').forEach(b => {
+            b.onclick = () => {
+              state.aiAttachments.splice(parseInt(b.dataset.rmAtt, 10), 1);
+              renderDrawer();
+            };
+          });
+          document.getElementById('ai-plus-btn').onclick = () => document.getElementById('ai-file-input').click();
+          document.getElementById('ai-file-input').onchange = async (e) => {
+            const files = Array.from(e.target.files || []);
+            for (const f of files.slice(0, 3)) {
+              const ext = (f.name.split('.').pop() || '').toLowerCase();
+              const isSong = ['mp3', 'm4a', 'wav', 'ogg', 'webm'].includes(ext) || (f.type || '').startsWith('audio/');
+              if (isSong) {
+                state.aiAttachments.push({
+                  name: f.name,
+                  mimeType: f.type || '',
+                  file: f,
+                  sizeLabel: formatFileSize(f.size),
+                  kind: 'song'
+                });
+              } else {
+                try {
+                  const data = await fileToBase64(f);
+                  state.aiAttachments.push({
+                    name: f.name,
+                    mimeType: f.type || '',
+                    data,
+                    sizeLabel: formatFileSize(f.size),
+                    kind: 'doc'
+                  });
+                } catch (err) {
+                  state.aiError = err instanceof Error ? err.message : 'Failed reading file.';
+                }
+              }
+            }
             renderDrawer();
           };
-          document.getElementById('btn-st-sus').onclick = () => setSustainState(!state.sustainOn);
-          document.getElementById('sel-st-voice').onchange = (e) => {
-            state.voice = e.target.value;
-            updateLCD();
-            showToast(`Voice: ${state.voice.toUpperCase()}`);
-          };
-          document.getElementById('btn-st-bhairav').onclick = () => {
-            state.mode = 'sargam'; state.sargamDrillIdx = 3; state.sargamStep = 0;
-            updateLessonVisuals(); updateLCD(); openDrawer('modes');
-          };
-          document.getElementById('btn-st-ballad').onclick = () => {
-            state.mode = 'songs'; state.songIdx = 4; state.songCursor = 0; state.songTime = 0; state.songPlaying = false;
-            updateLessonVisuals(); updateLCD(); openDrawer('modes');
-          };
-          document.getElementById('btn-st-twinkle').onclick = () => {
-            state.mode = 'songs'; state.songIdx = 5; state.songCursor = 0; state.songTime = 0; state.songPlaying = false;
-            updateLessonVisuals(); updateLCD(); openDrawer('modes');
-          };
-          body.querySelectorAll('.cam-pick').forEach(b => b.onclick = () => setCameraPreset(b.dataset.cam));
+          document.getElementById('ai-rec-btn').onclick = toggleAiMicRecord;
+          document.getElementById('ai-send-btn').onclick = sendAiCoachMessage;
         }
       }
 
@@ -3290,14 +4316,16 @@
         });
 
         document.getElementById('rail-hud').onclick = () => {
+          if (state.mode === 'songs') {
+            showToast('3D hands & Finger HUD are disabled in Song Learning Mode');
+            return;
+          }
           state.hudVisible = !state.hudVisible;
           document.getElementById('finger-hud').classList.toggle('hidden', !state.hudVisible);
           document.getElementById('rail-hud').classList.toggle('active', state.hudVisible);
         };
         document.getElementById('rail-power').onclick = () => triggerHardwareButton('power');
-        document.getElementById('quick-cam-btn').onclick = () => {
-          setCameraPreset(state.activeCam === 'panel' ? 'play' : 'panel');
-        };
+        document.getElementById('quick-cam-btn').onclick = cycleCameraAngle;
 
         document.getElementById('tour-exit').onclick = exitTour;
         document.getElementById('tour-prev').onclick = () => {
@@ -3336,17 +4364,29 @@
         );
         camera.lookAt(camState.target);
 
-        // Pulse target key pillar, halo & button halo
+        // Pulse target key pillar, halo & button halo (strictly suppressed in Song Learning Mode)
+        const isSongStrict = (state.mode === 'songs');
+        if (isSongStrict) {
+          if (keyTargetPillar) keyTargetPillar.visible = false;
+          if (keyTargetRing) keyTargetRing.visible = false;
+          if (keyNextRing) keyNextRing.visible = false;
+          if (badgeSprite) badgeSprite.visible = false;
+          if (arcGroup) arcGroup.visible = false;
+          if (fallingGroup) fallingGroup.visible = false;
+        }
         const pulse = 0.88 + 0.14 * Math.sin(t * 5.2);
-        if (keyTargetRing && keyTargetRing.visible) keyTargetRing.scale.set(pulse, pulse, 1);
-        if (keyTargetPillar && keyTargetPillar.visible) keyTargetPillar.material.opacity = 0.17 + 0.09 * Math.sin(t * 4.5);
+        if (!isSongStrict && keyTargetRing && keyTargetRing.visible) keyTargetRing.scale.set(pulse, pulse, 1);
+        if (!isSongStrict && keyTargetPillar && keyTargetPillar.visible) keyTargetPillar.material.opacity = 0.17 + 0.09 * Math.sin(t * 4.5);
         if (btnHaloMesh && btnHaloMesh.visible) btnHaloMesh.scale.set(pulse, pulse, 1);
 
-        // Animate 3D Left & Right Hands
+        // Animate 3D Left & Right Hands (strictly hidden in Song Learning Mode)
         [handLH, handRH].forEach((hand, idx) => {
           if (!hand) return;
+          if (isSongStrict) {
+            hand.group.visible = false;
+            return;
+          }
           const showAll = state.handsMode === 'on';
-          const showTips = state.handsMode === 'tips';
           hand.group.visible = (state.handsMode !== 'off');
           hand.palm.visible = showAll;
           hand.wrist.visible = showAll;
@@ -3358,23 +4398,6 @@
             fd.pivot.rotation.x = -fd.curl;
           }
         });
-
-        // Falling 3D note bars in Songs mode
-        if (state.mode === 'songs' && fallingGroup) {
-          const song = INDIAN_SONGS[state.songIdx];
-          const curEv = song.events[state.songCursor];
-          if (state.songPlaying) {
-            if (!state.songWaitMode || !curEv || state.songTime < curEv.t) {
-              state.songTime += dt * (song.bpm / 90);
-            }
-          }
-          fallingGroup.children.forEach(bar => {
-            const { evT, h, x, z } = bar.userData;
-            const y = 0.65 + (evT - state.songTime) * 1.9 + h / 2;
-            bar.position.set(x, y, z);
-            bar.visible = (y > 0.35 && y < 7.5);
-          });
-        }
 
         // Microphone pitch detection
         if (state.micActive && micAnalyser && audioCtx) {
@@ -3404,6 +4427,7 @@
       updateTopStrip();
       updateLessonVisuals();
       renderDrawer();
+      checkAiHealth();
       animate();
     }
 
